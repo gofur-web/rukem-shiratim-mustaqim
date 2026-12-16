@@ -1,0 +1,6536 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#104681">
+
+  <title>RUKEM - Shiratim Mustaqim</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: white;
+      border-radius: 18px;
+      padding: 32px 26px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.08);
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-icon {
+      width: 76px;
+      height: 76px;
+      background: #e7f0fb;
+      color: #104681;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 36px;
+    }
+
+    .brand h1 {
+      color: #104681;
+      font-size: 29px;
+      letter-spacing: 2px;
+    }
+
+    .brand h2 {
+      font-size: 15px;
+      margin-top: 5px;
+      color: #334155;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .form-group input:focus {
+      border-color: #104681;
+      box-shadow: 0 0 0 3px rgba(16,70,129,0.1);
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 14px;
+      background: #104681;
+      color: white;
+      border: none;
+      border-radius: 9px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-login:hover {
+      background: #0b3564;
+    }
+
+    .status {
+      text-align: center;
+      font-size: 13px;
+      margin-top: 16px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    .copyright {
+      text-align: center;
+      margin-top: 26px;
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-wrapper">
+
+    <div class="login-card">
+
+      <div class="brand">
+        <div class="brand-icon">🤝</div>
+
+        <h1>RUKEM</h1>
+        <h2>RUKUN KEMATIAN</h2>
+
+        <p>
+          SHIRATIM MUSTAQIM<br>
+          PERUMAHAN TAMAN PESONA RAJEG MULYA
+        </p>
+
+        <p>
+          SISTEM INFORMASI KAS DAN IURAN ANGGOTA
+        </p>
+      </div>
+
+      <form id="formLogin">
+
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input
+            type="text"
+            id="username"
+            placeholder="Masukkan username"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            placeholder="Masukkan password"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn-login">
+          LOGIN
+        </button>
+
+        <div id="statusLogin" class="status">
+          Silakan login untuk masuk ke aplikasi.
+        </div>
+
+      </form>
+
+      <div class="copyright">
+        RUKEM SHIRATIM MUSTAQIM<br>
+        Sistem Informasi Kas dan Iuran Anggota
+      </div>
+
+    </div>
+
+  </div>
+
+<script>
+const URL_BACKEND_RUKEM = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+document.getElementById('formLogin').addEventListener('submit', async function(event) {
+  event.preventDefault();
+
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const status = document.getElementById('statusLogin');
+  const tombol = document.querySelector('.btn-login');
+
+  tombol.disabled = true;
+  tombol.textContent = 'MEMERIKSA...';
+  status.textContent = 'Sedang menghubungkan ke server RUKEM...';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'loginPenggunaRUKEM',
+        username: username,
+        password: password
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Username atau password salah.');
+    }
+
+    localStorage.setItem('tokenRUKEM', hasil.token);
+    localStorage.setItem('penggunaRUKEM', JSON.stringify(hasil.pengguna));
+
+    document.querySelector('.login-wrapper').style.display = 'none';
+
+document.getElementById('halamanDashboard').style.display = 'block';
+
+document.getElementById('namaPenggunaDashboard').textContent =
+  'Selamat datang, ' + hasil.pengguna.nama +
+  ' (' + hasil.pengguna.jabatan + ')';
+    muatDashboardRUKEM();
+  } catch (error) {
+    status.textContent = error.message || 'Gagal menghubungkan ke server.';
+    status.style.color = '#dc2626';
+
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = 'LOGIN';
+  }
+});
+</script>
+
+
+<div id="halamanDashboard" style="display:none;">
+
+  <header style="background:#104681;color:white;padding:22px 25px;">
+    <h1 style="font-size:25px;">RUKEM</h1>
+    <p style="font-size:13px;margin-top:5px;">
+      RUKUN KEMATIAN SHIRATIM MUSTAQIM
+    </p>
+    <p style="font-size:12px;margin-top:5px;">
+      PERUMAHAN TAMAN PESONA RAJEG MULYA
+    </p>
+  </header>
+
+  <main style="max-width:1200px;margin:auto;padding:22px;">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;">
+      <div>
+        <h2 style="color:#104681;">Dashboard</h2>
+        <p id="namaPenggunaDashboard" style="color:#64748b;margin-top:6px;">
+          Selamat datang.
+        </p>
+      </div>
+
+      <button type="button" onclick="logoutRUKEM()"
+  style="background:#dc2626;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;position:relative;z-index:10;">
+  Logout
+</button>
+    </div>
+
+    <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin-top:25px;">
+
+      <div style="background:white;padding:22px;border-radius:12px;border-left:5px solid #104681;">
+        <p style="color:#64748b;font-size:13px;">Jumlah Anggota Aktif</p>
+        <h2 id="totalAnggota" style="font-size:27px;margin-top:10px;">0</h2>
+      </div>
+
+      <div style="background:white;padding:22px;border-radius:12px;border-left:5px solid #16a34a;">
+        <p style="color:#64748b;font-size:13px;">Total Pemasukan</p>
+        <h2 id="totalPemasukan" style="font-size:23px;margin-top:10px;">Rp0</h2>
+      </div>
+
+      <div style="background:white;padding:22px;border-radius:12px;border-left:5px solid #dc2626;">
+        <p style="color:#64748b;font-size:13px;">Total Pengeluaran</p>
+        <h2 id="totalPengeluaran" style="font-size:23px;margin-top:10px;">Rp0</h2>
+      </div>
+
+      <div style="background:white;padding:22px;border-radius:12px;border-left:5px solid #d97706;">
+        <p style="color:#64748b;font-size:13px;">Saldo Kas RUKEM</p>
+        <h2 id="saldoKas" style="font-size:23px;margin-top:10px;">Rp0</h2>
+      </div>
+
+    </section>
+        <!-- RINGKASAN IURAN BULAN BERJALAN -->
+    <section style="margin-top:25px;">
+      <h3 style="color:#104681;margin-bottom:15px;">
+        Ringkasan Iuran Bulan Berjalan
+      </h3>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">
+
+        <div style="background:white;padding:20px;border-radius:12px;border-left:5px solid #16a34a;">
+          <p style="color:#64748b;font-size:13px;">Anggota Sudah Membayar</p>
+          <h2 id="iuranSudahBayar" style="font-size:25px;margin-top:10px;">0</h2>
+        </div>
+
+        <div style="background:white;padding:20px;border-radius:12px;border-left:5px solid #dc2626;">
+          <p style="color:#64748b;font-size:13px;">Anggota Belum Membayar</p>
+          <h2 id="iuranBelumBayar" style="font-size:25px;margin-top:10px;">0</h2>
+        </div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;">
+
+  <div>
+    <label for="filterBulanDashboard">Pilih Bulan</label>
+    <select id="filterBulanDashboard"
+      style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;">
+      <option value="1">Januari</option>
+      <option value="2">Februari</option>
+      <option value="3">Maret</option>
+      <option value="4">April</option>
+      <option value="5">Mei</option>
+      <option value="6">Juni</option>
+      <option value="7">Juli</option>
+      <option value="8">Agustus</option>
+      <option value="9">September</option>
+      <option value="10">Oktober</option>
+      <option value="11">November</option>
+      <option value="12">Desember</option>
+    </select>
+  </div>
+
+  <div>
+    <label for="filterTahunDashboard">Pilih Tahun</label>
+    <input type="number" id="filterTahunDashboard"
+      value="2026"
+      min="2020"
+      style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;">
+  </div>
+
+</div>
+
+<button type="button" onclick="muatRekapIuranDashboardRUKEM()"
+  style="width:100%;padding:12px;background:#104681;color:white;border:0;border-radius:8px;margin-bottom:18px;">
+  Tampilkan Rekap Iuran
+</button>
+
+        <div style="background:white;padding:20px;border-radius:12px;border-left:5px solid #d97706;">
+          <p style="color:#64748b;font-size:13px;">Penerimaan Iuran Bulan Ini</p>
+          <h2 id="totalIuranBulanIni" style="font-size:22px;margin-top:10px;">Rp0</h2>
+        </div>
+
+      </div>
+    </section>
+    <section style="margin-top:28px;">
+      <h3 style="color:#104681;margin-bottom:15px;">Menu Utama</h3>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+
+        <button type="button" class="menu-rukem" onclick="bukaDataAnggotaRUKEM()">
+  👥<br>Data Anggota
+</button>
+        <button type="button" class="menu-rukem"
+  onclick="bukaPembayaranIuranRUKEM()">
+  💳<br>Pembayaran Iuran
+</button>
+<button type="button" class="menu-rukem"
+  onclick="bukaRiwayatPembayaranRUKEM()">
+  📋<br>Riwayat Pembayaran
+</button>
+        <button type="button" class="menu-rukem"
+  onclick="bukaKasRUKEM()">
+  💰<br>Kas RUKEM
+</button>
+        <button type="button" class="menu-rukem"
+  onclick="bukaDanaSantunanRUKEM()">
+  🤝<br>Dana Santunan
+</button>
+        <button type="button" class="menu-rukem"
+  onclick="bukaRekapitulasiIuranRUKEM()">
+  📊<br>Rekapitulasi Iuran
+</button>
+       <button type="button"
+  class="menu-rukem"
+  onclick="bukaLaporanRUKEM()">
+  📄<br>Laporan
+</button>
+        
+<button type="button"
+  class="menu-rukem"
+  onclick="bukaManajemenPenggunaRUKEM()">
+  👤<br>Manajemen Pengguna
+</button>
+
+<button type="button"
+  class="menu-rukem"
+  onclick="bukaRiwayatAktivitasRUKEM()">
+  📋<br>Riwayat Aktivitas
+</button>
+
+<button type="button"
+  class="menu-rukem"
+  onclick="bukaPengaturanRUKEM()">
+  ⚙️<br>Pengaturan
+</button>
+
+<button type="button"
+  class="menu-rukem"
+  onclick="bukaPengingatWhatsAppRUKEM()">
+  📲<br>Pengingat Iuran WhatsApp
+</button>
+
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- HALAMAN REKAPITULASI IURAN -->
+<div id="halamanRekapitulasiIuran"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <h2 style="color:#104681;">📊 Rekapitulasi Iuran Anggota</h2>
+
+  <p style="color:#64748b;">
+    Rekap pembayaran dan tunggakan iuran anggota berdasarkan periode.
+  </p>
+
+  <button type="button"
+    onclick="kembaliDashboardRUKEM()"
+    style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+    ← Kembali ke Dashboard
+  </button>
+
+  <div style="margin-top:20px;">
+    <label>Pilih Bulan</label>
+    <select id="filterBulanRekap">
+      <option value="0">Semua Bulan (Januari–Desember)</option>
+      <option value="1">Januari</option>
+      <option value="2">Februari</option>
+      <option value="3">Maret</option>
+      <option value="4">April</option>
+      <option value="5">Mei</option>
+      <option value="6">Juni</option>
+      <option value="7">Juli</option>
+      <option value="8">Agustus</option>
+      <option value="9">September</option>
+      <option value="10">Oktober</option>
+      <option value="11">November</option>
+      <option value="12">Desember</option>
+    </select>
+
+    <label>Tahun</label>
+    <input type="number" id="filterTahunRekap">
+
+    <button type="button"
+      onclick="muatRekapitulasiIuranRUKEM()">
+      Tampilkan Rekap
+    </button>
+  </div>
+
+  <div id="isiRekapitulasiIuran" style="margin-top:20px;">
+    Pilih periode untuk menampilkan rekap iuran.
+  </div>
+
+</div>
+
+<!-- HALAMAN PEMBAYARAN IURAN -->
+<div id="halamanPembayaranIuran"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+
+    <div>
+      <h2 style="color:#104681;">💳 Pembayaran Iuran Anggota</h2>
+      <p style="color:#64748b;margin-top:6px;">
+        Pencatatan pembayaran iuran RUKEM Shiratim Mustaqim
+      </p>
+    </div>
+
+    <button type="button"
+      onclick="kembaliDashboardRUKEM()"
+      style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+
+  </div>
+
+  <div style="background:white;padding:20px;border-radius:12px;margin-top:20px;">
+
+    <h3 style="color:#104681;margin-bottom:18px;">
+      Formulir Pembayaran Iuran
+    </h3>
+
+    <form id="formPembayaranIuran" onsubmit="simpanPembayaranIuranRUKEM(event); return false;">
+
+      <label>Nama Anggota</label>
+      <select id="anggotaPembayaran" required
+        style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+        <option value="">Pilih anggota</option>
+      </select>
+
+      <label>Bulan Iuran</label>
+      <select id="bulanPembayaran" required
+        style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+        <option value="">Pilih bulan</option>
+        <option value="1">Januari</option>
+        <option value="2">Februari</option>
+        <option value="3">Maret</option>
+        <option value="4">April</option>
+        <option value="5">Mei</option>
+        <option value="6">Juni</option>
+        <option value="7">Juli</option>
+        <option value="8">Agustus</option>
+        <option value="9">September</option>
+        <option value="10">Oktober</option>
+        <option value="11">November</option>
+        <option value="12">Desember</option>
+      </select>
+
+<label>Jumlah Bulan Dibayar</label>
+<input type="number" id="jumlahBulanPembayaran"
+  min="1" max="12" value="1" required
+  oninput="hitungJumlahPembayaranRUKEM()"
+  placeholder="Masukkan jumlah bulan"
+  style="width:100%;padding:12px;margin:8px 0 15px;
+  border:1px solid #cbd5e1;border-radius:6px;">
+
+      <label>Tahun</label>
+      <input type="number" id="tahunPembayaran" required
+        style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+      <label>Jumlah Pembayaran (Rp)</label>
+      <input type="number" id="jumlahPembayaran" min="1" required
+        placeholder="Contoh: 10000"
+        style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+      <label>Metode Pembayaran</label>
+      <select id="metodePembayaran" required
+        style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+        <option value="">Pilih metode</option>
+        <option value="Tunai">Tunai</option>
+        <option value="Transfer">Transfer</option>
+      </select>
+
+      <label>Keterangan</label>
+      <textarea id="keteranganPembayaran"
+        style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+
+      <button type="submit"
+        style="background:#104681;color:white;padding:12px 22px;border:0;border-radius:8px;cursor:pointer;">
+        Simpan Pembayaran
+      </button>
+
+    </form>
+  </div>
+
+</div>
+<!-- HALAMAN TANGGUNGAN ANGGOTA RUKEM -->
+<div id="halamanTanggunganAnggotaRUKEM"
+     style="display:none;max-width:1100px;margin:25px auto;padding:22px;">
+
+  <h2 style="color:#104681;">👨‍👩‍👧‍👦 Data Tanggungan Keluarga</h2>
+
+  <div style="background:white;padding:20px;border-radius:12px;margin-top:15px;">
+
+    <h3 id="namaKepalaKeluargaRUKEM" style="color:#104681;">
+      Anggota Utama
+    </h3>
+
+    <input type="hidden" id="idAnggotaTanggunganRUKEM">
+
+    <button type="button"
+      onclick="tampilkanFormTanggunganRUKEM()"
+      style="background:#104681;color:white;padding:11px 18px;border:0;border-radius:8px;margin-top:12px;cursor:pointer;">
+      + Tambah Tanggungan
+    </button>
+
+    <div id="formTanggunganRUKEM"
+         style="display:none;background:#f8fafc;padding:20px;border-radius:10px;margin-top:15px;">
+
+      <h3>Formulir Tanggungan Keluarga</h3>
+
+      <form id="formTambahTanggunganRUKEM">
+
+        <label>Nama Lengkap Tanggungan</label>
+        <input type="text" id="namaTanggunganRUKEM" required
+          style="width:100%;padding:12px;margin:8px 0 15px;">
+
+        <label>Hubungan Keluarga</label>
+        <select id="hubunganTanggunganRUKEM" required
+          style="width:100%;padding:12px;margin:8px 0 15px;">
+          <option value="">Pilih Hubungan</option>
+          <option value="Istri">Istri</option>
+          <option value="Suami">Suami</option>
+          <option value="Anak">Anak</option>
+          <option value="Orang Tua">Orang Tua</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+
+        <label>Jenis Kelamin</label>
+        <select id="jenisKelaminTanggunganRUKEM"
+          style="width:100%;padding:12px;margin:8px 0 15px;">
+          <option value="">Pilih Jenis Kelamin</option>
+          <option value="Laki-laki">Laki-laki</option>
+          <option value="Perempuan">Perempuan</option>
+        </select>
+
+        <label>Tanggal Lahir</label>
+        <input type="date" id="tanggalLahirTanggunganRUKEM"
+          style="width:100%;padding:12px;margin:8px 0 15px;">
+
+        <label>Keterangan</label>
+        <textarea id="keteranganTanggunganRUKEM"
+          style="width:100%;padding:12px;margin:8px 0 15px;"></textarea>
+
+        <button type="submit"
+          style="background:#0f766e;color:white;padding:12px 20px;border:0;border-radius:8px;">
+          Simpan Tanggungan
+        </button>
+
+        <button type="button"
+          onclick="document.getElementById('formTanggunganRUKEM').style.display='none'"
+          style="background:#64748b;color:white;padding:12px 20px;border:0;border-radius:8px;margin-left:8px;">
+          Batal
+        </button>
+
+      </form>
+    </div>
+
+    <h3 style="margin-top:25px;color:#104681;">Daftar Tanggungan</h3>
+
+    <div style="overflow-x:auto;margin-top:12px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#eaf2fb;">
+            <th style="padding:12px;text-align:left;">No.</th>
+            <th style="padding:12px;text-align:left;">Nama</th>
+            <th style="padding:12px;text-align:left;">Hubungan</th>
+            <th style="padding:12px;text-align:left;">Jenis Kelamin</th>
+            <th style="padding:12px;text-align:left;">Tanggal Lahir</th>
+            <th style="padding:12px;text-align:left;">Status</th>
+          </tr>
+        </thead>
+        <tbody id="tabelTanggunganRUKEM">
+          <tr>
+            <td colspan="6" style="padding:15px;text-align:center;">
+              Belum ada data tanggungan.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <button type="button"
+    onclick="kembaliDataAnggotaRUKEM()"
+    style="width:100%;padding:13px;margin-top:20px;background:#64748b;color:white;border:0;border-radius:8px;cursor:pointer;">
+    ← Kembali ke Data Anggota
+  </button>
+
+</div>
+
+<!-- HALAMAN PENGINGAT IURAN WHATSAPP -->
+<div id="halamanPengingatWhatsAppRUKEM"
+     style="display:none;max-width:1100px;margin:20px auto;padding:20px;">
+
+  <h2 style="color:#104681;">
+    📲 Pengingat Iuran WhatsApp
+  </h2>
+
+  <p>
+    Daftar anggota dengan tunggakan iuran 3 bulan atau lebih.
+  </p>
+
+  <div style="margin:20px 0;">
+    <button type="button"
+      onclick="muatPengingatWhatsAppRUKEM()"
+      style="background:#104681;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+      🔄 Muat Data Tunggakan
+    </button>
+  </div>
+
+  <div id="statusPengingatWhatsAppRUKEM"
+       style="margin:12px 0;color:#555;">
+  </div>
+
+  <div id="daftarPengingatWhatsAppRUKEM">
+    Data tunggakan belum dimuat.
+  </div>
+
+<!-- REKAP IURAN UNTUK GRUP WHATSAPP -->
+<div style="margin-top:30px;border-top:2px solid #ddd;padding-top:20px;">
+
+  <h3 style="color:#104681;">
+    📢 Rekap Iuran untuk Grup WhatsApp
+  </h3>
+
+  <p>
+    Buat ringkasan penerimaan dan tunggakan iuran untuk dibagikan ke grup WhatsApp RUKEM.
+  </p>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:15px 0;">
+
+    <div style="flex:1;min-width:150px;">
+      <label for="bulanRekapGrupRUKEM">Pilih Bulan</label>
+      <select id="bulanRekapGrupRUKEM"
+        style="width:100%;padding:11px;border:1px solid #ccc;border-radius:6px;">
+        <option value="0">Tahunan (Januari–Desember)</option>
+        <option value="1">Januari</option>
+        <option value="2">Februari</option>
+        <option value="3">Maret</option>
+        <option value="4">April</option>
+        <option value="5">Mei</option>
+        <option value="6">Juni</option>
+        <option value="7">Juli</option>
+        <option value="8">Agustus</option>
+        <option value="9">September</option>
+        <option value="10">Oktober</option>
+        <option value="11">November</option>
+        <option value="12">Desember</option>
+      </select>
+    </div>
+
+    <div style="flex:1;min-width:120px;">
+      <label for="tahunRekapGrupRUKEM">Pilih Tahun</label>
+      <input type="number" id="tahunRekapGrupRUKEM"
+        value="2026"
+        min="2000"
+        style="width:100%;padding:11px;border:1px solid #ccc;border-radius:6px;">
+    </div>
+
+  </div>
+
+  <button type="button"
+    onclick="buatRekapGrupWhatsAppRUKEM()"
+    style="background:#104681;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+    📊 Buat Rekap Iuran
+  </button>
+
+  <div id="hasilRekapGrupWhatsAppRUKEM"
+    style="margin-top:15px;">
+  </div>
+
+</div>
+
+<!-- RIWAYAT PENGIRIMAN WHATSAPP -->
+<div style="margin-top:30px;border-top:2px solid #ddd;padding-top:20px;">
+
+  <h3 style="color:#104681;">
+    📋 Riwayat Pengiriman WhatsApp
+  </h3>
+
+  <button type="button"
+    onclick="muatRiwayatWhatsAppRUKEM()"
+    style="background:#104681;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+    🔄 Muat Riwayat WhatsApp
+  </button>
+
+  <div id="statusRiwayatWhatsAppRUKEM"
+       style="margin:12px 0;color:#555;">
+  </div>
+
+  <div id="daftarRiwayatWhatsAppRUKEM">
+    Riwayat WhatsApp belum dimuat.
+  </div>
+
+</div>
+
+<!-- DAFTAR PERINGATAN TERAKHIR -->
+<div style="margin-top:30px;border-top:2px solid #ddd;padding-top:20px;">
+
+  <h3 style="color:#b42318;">
+    ⚠️ Peringatan Terakhir Iuran
+  </h3>
+
+  <p>
+    Anggota yang sudah menerima pengingat pertama,
+    telah melewati 30 hari, dan masih memiliki tunggakan
+    3 bulan atau lebih.
+  </p>
+
+  <button type="button"
+    onclick="muatPeringatanTerakhirRUKEM()"
+    style="background:#b42318;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+    🔄 Periksa Peringatan Terakhir
+  </button>
+
+  <div id="statusPeringatanTerakhirRUKEM"
+       style="margin:12px 0;color:#555;">
+  </div>
+
+  <div id="daftarPeringatanTerakhirRUKEM">
+    Data peringatan terakhir belum diperiksa.
+  </div>
+
+</div>
+
+  <button type="button"
+    onclick="bukaDashboardRUKEM()"
+    style="margin-top:20px;background:#666;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+    ← Kembali ke Dashboard
+  </button>
+
+</div>
+
+<!-- HALAMAN RIWAYAT PEMBAYARAN IURAN -->
+<div id="halamanRiwayatPembayaran"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+
+    <div>
+      <h2 style="color:#104681;">📋 Riwayat Pembayaran Iuran</h2>
+      <p style="color:#64748b;margin-top:6px;">
+        Daftar seluruh pembayaran iuran anggota RUKEM.
+      </p>
+    </div>
+
+    <button type="button"
+      onclick="kembaliDashboardRUKEM()"
+      style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+
+  </div>
+<div style="background:white;padding:20px;border-radius:12px;margin-top:20px;overflow-x:auto;">
+
+    <h3 style="color:#104681;margin-bottom:15px;">
+      Daftar Transaksi Pembayaran
+    </h3>
+
+    <table style="width:100%;border-collapse:collapse;min-width:750px;">
+      <thead>
+        <tr style="background:#104681;color:white;">
+          <th style="padding:12px;">No.</th>
+          <th style="padding:12px;">Tanggal Bayar</th>
+          <th style="padding:12px;">Nama Anggota</th>
+          <th style="padding:12px;">Bulan</th>
+          <th style="padding:12px;">Tahun</th>
+          <th style="padding:12px;">Jumlah</th>
+          <th style="padding:12px;">Metode</th>
+        </tr>
+      </thead>
+
+            <tbody id="tabelRiwayatPembayaran">
+        <tr>
+          <td colspan="7" style="padding:15px;text-align:center;">
+            Belum ada data.
+          </td>
+        </tr>
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
+<!-- HALAMAN KAS RUKEM -->
+
+<!-- HALAMAN KAS RUKEM -->
+<div id="halamanKasRUKEM"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+
+    <div>
+      <h2 style="color:#104681;">💰 Kas RUKEM</h2>
+      <p style="color:#64748b;margin-top:6px;">
+        Pengelolaan pemasukan dan pengeluaran kas RUKEM Shiratim Mustaqim.
+      </p>
+    </div>
+
+    <button type="button"
+      onclick="kembaliDashboardRUKEM()"
+      style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+
+  </div>
+
+  <div id="ringkasanKasRUKEM"
+       style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:20px;">
+
+    <div style="background:#dbeafe;padding:18px;border-radius:10px;">
+      <p>Total Pemasukan</p>
+      <h3 id="kasTotalPemasukan">Rp 0</h3>
+    </div>
+
+    <div style="background:#fee2e2;padding:18px;border-radius:10px;">
+      <p>Total Pengeluaran</p>
+      <h3 id="kasTotalPengeluaran">Rp 0</h3>
+    </div>
+
+    <div style="background:#dcfce7;padding:18px;border-radius:10px;">
+      <p>Saldo Kas</p>
+      <h3 id="kasSaldo">Rp 0</h3>
+    </div>
+
+  </div>
+
+  <div style="background:white;padding:20px;border-radius:12px;margin-top:20px;">
+    <h3 style="color:#104681;">Formulir Transaksi Kas</h3>
+
+   
+<form id="formTransaksiKasRUKEM"
+      onsubmit="simpanFormTransaksiKasRUKEM(event); return false;">
+
+  <label>Tanggal Transaksi</label>
+  <input type="date" id="tanggalTransaksiKas" required
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Jenis Transaksi</label>
+  <select id="jenisTransaksiKas" required
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+    <option value="">Pilih jenis transaksi</option>
+    <option value="Pemasukan">Pemasukan</option>
+    <option value="Pengeluaran">Pengeluaran</option>
+  </select>
+
+  <label>Kategori</label>
+  <input type="text" id="kategoriTransaksiKas" required
+    placeholder="Contoh: Iuran Anggota, Operasional"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Uraian Transaksi</label>
+  <textarea id="uraianTransaksiKas" required
+    placeholder="Jelaskan transaksi kas"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+
+  <label>Jumlah (Rp)</label>
+  <input type="number" id="jumlahTransaksiKas" min="1" required
+    placeholder="Masukkan jumlah rupiah"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Sumber Dana / Penerima</label>
+  <input type="text" id="sumberTransaksiKas"
+    placeholder="Contoh: Iuran anggota atau nama penerima"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Keterangan</label>
+  <textarea id="keteranganTransaksiKas"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+
+  <button type="submit"
+    style="background:#104681;color:white;padding:12px 22px;border:0;border-radius:8px;cursor:pointer;">
+    Simpan Transaksi Kas
+  </button>
+
+</form>
+
+<hr style="margin:25px 0;border:0;border-top:1px solid #e2e8f0;">
+
+<h3 style="color:#104681;margin-bottom:15px;">
+  📋 Riwayat Transaksi Kas
+</h3>
+
+<div style="overflow-x:auto;">
+  <table style="width:100%;border-collapse:collapse;min-width:850px;">
+
+    <thead>
+      <tr style="background:#104681;color:white;">
+        <th style="padding:12px;">No.</th>
+        <th style="padding:12px;">Tanggal</th>
+        <th style="padding:12px;">Jenis</th>
+        <th style="padding:12px;">Kategori</th>
+        <th style="padding:12px;">Uraian</th>
+        <th style="padding:12px;">Jumlah</th>
+        <th style="padding:12px;">Dicatat Oleh</th>
+      </tr>
+    </thead>
+
+    <tbody id="tabelRiwayatKasRUKEM">
+      <tr>
+        <td colspan="7" style="padding:15px;text-align:center;">
+          Belum ada transaksi kas.
+        </td>
+      </tr>
+    </tbody>
+
+  </table>
+</div>
+
+<button type="button"
+  onclick="muatDataKasRUKEM()"
+  style="background:#104681;color:white;padding:11px 18px;border:0;border-radius:8px;cursor:pointer;margin-top:15px;">
+  🔄 Muat Ulang Riwayat Kas
+</button>
+
+
+ 
+  
+  </div>
+</div>
+
+<!-- HALAMAN DANA SANTUNAN -->
+<div id="halamanSantunan"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+
+    <div>
+      <h2 style="color:#104681;">🤝 Dana Santunan</h2>
+      <p style="color:#64748b;margin-top:6px;">
+        Pengelolaan penyerahan santunan kematian anggota RUKEM.
+      </p>
+    </div>
+
+    <button type="button"
+      onclick="kembaliDashboardRUKEM()"
+      style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:20px;">
+
+    <div style="background:#dbeafe;padding:18px;border-radius:10px;">
+      <p>Total Santunan Diserahkan</p>
+      <h3 id="totalSantunanDiserahkan">0</h3>
+    </div>
+
+    <div style="background:#dcfce7;padding:18px;border-radius:10px;">
+      <p>Total Dana Santunan</p>
+      <h3 id="totalDanaSantunan">Rp 0</h3>
+    </div>
+
+  </div>
+
+  <div style="background:white;padding:20px;border-radius:12px;margin-top:20px;">
+    <h3 style="color:#104681;">Formulir Penyerahan Santunan</h3>
+
+    
+<form id="formSantunanRUKEM"
+      onsubmit="simpanFormSantunanRUKEM(event); return false;">
+
+  <label>Nama Anggota yang Meninggal</label>
+  <select id="anggotaSantunan" required
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+    <option value="">-- Pilih Anggota --</option>
+  </select>
+
+  <label>Tanggal Meninggal</label>
+  <input type="date" id="tanggalMeninggalSantunan" required
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Nama Penerima Santunan</label>
+  <input type="text" id="namaPenerimaSantunan" required
+    placeholder="Masukkan nama penerima"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Hubungan dengan Anggota</label>
+  <select id="hubunganPenerimaSantunan" required
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+    <option value="">-- Pilih Hubungan --</option>
+    <option value="Suami">Suami</option>
+    <option value="Istri">Istri</option>
+    <option value="Anak">Anak</option>
+    <option value="Orang Tua">Orang Tua</option>
+    <option value="Saudara">Saudara</option>
+    <option value="Ahli Waris Lainnya">Ahli Waris Lainnya</option>
+  </select>
+
+  <label>Nomor WhatsApp Penerima</label>
+  <input type="tel" id="noWAPenerimaSantunan" required
+    placeholder="Contoh: 081234567890"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Tanggal Penyerahan Santunan</label>
+  <input type="date" id="tanggalPenyerahanSantunan" required
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Jumlah Santunan</label>
+  <input type="text" value="Rp 2.500.000" readonly
+    style="width:100%;padding:12px;margin:8px 0 15px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;">
+
+  <label>Keterangan</label>
+  <textarea id="keteranganSantunan"
+    placeholder="Keterangan tambahan jika ada"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+
+  <button type="submit"
+    style="background:#104681;color:white;padding:12px 22px;border:0;border-radius:8px;cursor:pointer;">
+    Simpan Penyerahan Santunan
+  </button>
+
+</form>
+
+  </div>
+
+  <div style="background:white;padding:20px;border-radius:12px;margin-top:20px;overflow-x:auto;">
+    <h3 style="color:#104681;margin-bottom:15px;">📋 Riwayat Penyerahan Santunan</h3>
+
+    <table style="width:100%;border-collapse:collapse;min-width:850px;">
+      <thead>
+        <tr style="background:#104681;color:white;">
+          <th style="padding:12px;">No.</th>
+          <th style="padding:12px;">Nama Anggota</th>
+          <th style="padding:12px;">Tanggal Meninggal</th>
+          <th style="padding:12px;">Penerima</th>
+          <th style="padding:12px;">Hubungan</th>
+          <th style="padding:12px;">Tanggal Penyerahan</th>
+          <th style="padding:12px;">Jumlah</th>
+          <th style="padding:12px;">Status</th>
+        </tr>
+      </thead>
+
+      <tbody id="tabelRiwayatSantunan">
+        <tr>
+          <td colspan="8" style="padding:15px;text-align:center;">
+            Belum ada data santunan.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+<!-- AKHIR HALAMAN DANA SANTUNAN -->
+
+<div id="halamanDataAnggota" style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    
+    <div>
+      <h2 style="color:#104681;">👥 Data Anggota RUKEM</h2>
+      <p style="color:#64748b;margin-top:6px;">Daftar anggota Rukun Kematian Shiratim Mustaqim</p>
+    </div>
+
+    <button type="button" onclick="kembaliDashboardRUKEM()"
+      style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+  </div>
+
+  <div
+  style="background:white;padding:18px;border-radius:12px;margin-top:20px;">
+    <h3 style="color:#104681;">Daftar Anggota</h3>
+    <button type="button"
+  onclick="tampilkanFormTambahAnggotaRUKEM()"
+  style="background:#104681;color:white;padding:11px 18px;border:0;border-radius:8px;margin-top:12px;cursor:pointer;">
+  + Tambah Anggota
+</button>
+<div id="formTambahAnggota"
+  style="display:none;background:#f8fafc;padding:20px;border-radius:12px;margin-top:15px;">
+
+  <h3 style="color:#104681;">Formulir Anggota Baru</h3>
+
+  <form id="formAnggotaBaru">
+
+    <label>Nama Lengkap</label>
+    <input type="text" id="namaAnggotaBaru" required
+      style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Nomor KK</label>
+    <input type="text" id="noKKAnggotaBaru" required
+      style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Alamat</label>
+    <textarea id="alamatAnggotaBaru" required
+      style="width:100%;padding:12px;margin:8px 0 15px;"></textarea>
+
+    <label>Nomor WhatsApp</label>
+    <input type="tel" id="noWAAnggotaBaru" required
+      placeholder="Contoh: 081234567890"
+      style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Keterangan</label>
+    <textarea id="keteranganAnggotaBaru"
+      style="width:100%;padding:12px;margin:8px 0 15px;"></textarea>
+
+    <button type="submit"
+      style="background:#104681;color:white;padding:12px 20px;border:0;border-radius:8px;">
+      Simpan Anggota
+    </button>
+
+    <button type="button"
+      onclick="document.getElementById('formTambahAnggota').style.display='none'"
+      style="background:#64748b;color:white;padding:12px 20px;border:0;border-radius:8px;margin-left:8px;">
+      Batal
+    </button>
+
+  </form>
+</div>
+<div 
+id="formEditAnggota"
+  style="display:none;background:#eef6ff;padding:20px;border-radius:12px;margin-top:15px;">
+
+  <h3 style="color:#104681;">Edit Data Anggota</h3>
+
+  <form id="formAnggotaEdit">
+
+    <input type="hidden" id="editIdAnggota">
+
+    <label>Nama Lengkap</label>
+    <input type="text" id="editNamaAnggota" required
+      style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Nomor KK</label>
+    <input type="text" id="editNoKKAnggota" required
+      style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Alamat</label>
+    <textarea id="editAlamatAnggota" required
+      style="width:100%;padding:12px;margin:8px 0 15px;"></textarea>
+
+    <label>Nomor WhatsApp</label>
+    <input type="tel" id="editNoWAAnggota" required
+      style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Keterangan</label>
+    <textarea id="editKeteranganAnggota"
+      style="width:100%;padding:12px;margin:8px 0 15px;"></textarea>
+    <label>Status Keanggotaan</label>
+<select id="editStatusAnggota"
+  style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #ccc;border-radius:6px;">
+
+  <option value="Aktif">Aktif</option>
+  <option value="Nonaktif">Nonaktif</option>
+
+</select>
+    <button type="submit"
+      style="background:#104681;color:white;padding:12px 20px;border:0;border-radius:8px;">
+      Simpan Perubahan
+    </button>
+
+    <button type="button"
+      onclick="document.getElementById('formEditAnggota').style.display='none'"
+      style="background:#64748b;color:white;padding:12px 20px;border:0;border-radius:8px;margin-left:8px;">
+      Batal
+    </button>
+
+  </form>
+</div>
+    <div style="overflow-x:auto;margin-top:15px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#eaf2fb;">
+            <th style="padding:12px;text-align:left;">No.</th>
+            <th style="padding:12px;text-align:left;">Nama Anggota</th>
+            <th style="padding:12px;text-align:left;">No. KK</th>
+            <th style="padding:12px;text-align:left;">Alamat</th>
+            <th style="padding:12px;text-align:left;">No. WhatsApp</th>
+             <th style="padding:12px;text-align:left;">Keterangan</th>
+            <th style="padding:12px;text-align:left;">Status</th>
+            <th style="padding:12px;text-align:center;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="tabelDataAnggota">
+          <tr>
+            <td colspan="5" style="padding:15px;text-align:center;">
+              Data anggota akan ditampilkan di sini.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<style>
+  .menu-rukem {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 22px 10px;
+    font-size: 15px;
+    line-height: 2;
+    cursor: pointer;
+    color: #104681;
+    font-weight: bold;
+  }
+
+  .menu-rukem:hover {
+    background: #eaf2fb;
+    border-color: #104681;
+  }
+</style>
+<script>
+function tampilkanFormTambahAnggotaRUKEM() {
+  document.getElementById('formTambahAnggota').style.display = 'block';
+}   
+function bukaDataAnggotaRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'block';
+
+  muatDataAnggotaRUKEM();
+}
+let daftarAnggotaRUKEM = [];
+function bukaManajemenPenggunaRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanManajemenPenggunaRUKEM').style.display = 'block';
+}
+
+function bukaPengaturanRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+
+  document.getElementById('halamanIdentitasRUKEM').style.display = 'none';
+  document.getElementById('halamanPengaturanIuranRUKEM').style.display = 'none';
+  document.getElementById('halamanPengaturanRUKEM').style.display = 'block';
+}
+
+function bukaPengingatWhatsAppRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanPengingatWhatsAppRUKEM').style.display = 'block';
+
+  muatPengingatWhatsAppRUKEM();
+}
+
+
+async function muatPengingatWhatsAppRUKEM() {
+  const status = document.getElementById(
+    'statusPengingatWhatsAppRUKEM'
+  );
+
+  const area = document.getElementById(
+    'daftarPengingatWhatsAppRUKEM'
+  );
+
+  status.textContent = 'Memuat data tunggakan...';
+  area.innerHTML = '';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarPeringatanIuranRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat data tunggakan.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      status.textContent = 'Data berhasil dimuat.';
+      area.innerHTML = '<p>Tidak ada anggota dengan tunggakan lebih dari 3 bulan.</p>';
+      return;
+    }
+    window.dataPengingatWhatsAppRUKEM = hasil.data;
+    status.textContent =
+      'Ditemukan ' + hasil.data.length +
+      ' anggota dengan tunggakan lebih dari 3 bulan.';
+
+    area.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="padding:10px;">No</th>
+              <th style="padding:10px;">Nama Anggota</th>
+              <th style="padding:10px;">No. WhatsApp</th>
+              <th style="padding:10px;">Jumlah Bulan</th>
+              <th style="padding:10px;">Total Tunggakan</th>
+              <th style="padding:10px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${hasil.data.map((item, index) => `
+              <tr>
+                <td style="padding:10px;border-bottom:1px solid #ddd;">
+                  ${index + 1}
+                </td>
+                <td style="padding:10px;border-bottom:1px solid #ddd;">
+                  ${item.nama}
+                </td>
+                <td style="padding:10px;border-bottom:1px solid #ddd;">
+                  ${item.noWA || '-'}
+                </td>
+                <td style="padding:10px;border-bottom:1px solid #ddd;">
+                  ${item.jumlahTunggakan} bulan
+                </td>
+                <td style="padding:10px;border-bottom:1px solid #ddd;">
+                  Rp${Number(item.totalTunggakan).toLocaleString('id-ID')}
+                </td>
+                <td style="padding:10px;border-bottom:1px solid #ddd;">
+  <button type="button"
+    onclick="kirimPengingatWhatsAppRUKEM(${index})"
+    style="background:#25D366;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;">
+    📲 WhatsApp
+  </button>
+</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  } catch (error) {
+    status.textContent = 'Gagal memuat data.';
+    area.textContent = error.message;
+  }
+}
+
+
+async function buatRekapGrupWhatsAppRUKEM() {
+  const area = document.getElementById(
+    'hasilRekapGrupWhatsAppRUKEM'
+  );
+
+  const tahun = Number(
+    document.getElementById('tahunRekapGrupRUKEM').value
+  );
+
+  area.innerHTML = 'Sedang membuat rekap iuran...';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRekapIuranTahunanGrupRUKEM',
+        tahun: tahun,
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal membuat rekap.');
+    }
+
+    window.dataRekapGrupWhatsAppRUKEM = hasil.data;
+
+    const bulan = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
+
+    let teks = 'REKAP PEMBAYARAN IURAN RUKEM TAHUN ' +
+      hasil.tahun + '\n\n';
+
+    teks += 'No | Nama Anggota | ' + bulan.join(' | ') + '\n';
+
+    teks += hasil.data.map(function(item, index) {
+      return (index + 1) + ' | ' +
+        item.nama + ' | ' +
+        item.statusBulanan.join(' | ');
+    }).join('\n');
+
+    teks += '\n\nKeterangan:\n';
+    teks += 'LUNAS = Sudah membayar\n';
+    teks += 'BELUM LUNAS = Belum membayar\n';
+    teks += '- = Belum menjadi anggota';
+
+    window.teksRekapGrupWhatsAppRUKEM = teks;
+
+    area.innerHTML = `
+      <h4 style="color:#104681;margin-bottom:12px;">
+        📊 Pratinjau Rekap Iuran Tahun ${hasil.tahun}
+      </h4>
+
+      <div style="overflow-x:auto;border:1px solid #94a3b8;border-radius:8px;">
+        <table style="width:100%;min-width:1100px;border-collapse:collapse;font-size:12px;background:white;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="border:1px solid #94a3b8;padding:10px;">No.</th>
+              <th style="border:1px solid #94a3b8;padding:10px;text-align:left;min-width:180px;">
+                Nama Anggota
+              </th>
+              ${bulan.map(function(b) {
+                return `
+                  <th style="border:1px solid #94a3b8;padding:10px;">
+                    ${b}
+                  </th>
+                `;
+              }).join('')}
+            </tr>
+          </thead>
+
+          <tbody>
+            ${hasil.data.map(function(item, index) {
+              return `
+                <tr style="background:${index % 2 === 0 ? '#ffffff' : '#eff6ff'};">
+                  <td style="border:1px solid #cbd5e1;padding:9px;text-align:center;">
+                    ${index + 1}
+                  </td>
+                  <td style="border:1px solid #cbd5e1;padding:9px;">
+                    ${item.nama}
+                  </td>
+                  ${item.statusBulanan.map(function(status) {
+                    let warna = '#64748b';
+                    if (status === 'LUNAS') warna = '#15803d';
+                    if (status === 'BELUM LUNAS') warna = '#dc2626';
+
+                    return `
+                      <td style="border:1px solid #cbd5e1;padding:9px 7px;text-align:center;font-weight:bold;color:${warna};">
+                        ${status}
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <p style="font-size:12px;color:#475569;margin-top:12px;">
+        <b>Keterangan:</b>
+        <span style="color:#15803d;">LUNAS</span> = Sudah membayar |
+        <span style="color:#dc2626;">BELUM LUNAS</span> = Belum membayar |
+        - = Belum menjadi anggota
+      </p>
+
+            <button type="button"
+  onclick="downloadRekapPDFRUKEM()"
+  style="background:#dc2626;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;margin-top:10px;margin-left:8px;">
+  📄 Download PDF
+</button>
+    `;
+
+  } catch (error) {
+    area.textContent = error.message;
+  }
+}
+
+function salinRekapGrupWhatsAppRUKEM() {
+  const teks = window.teksRekapGrupWhatsAppRUKEM;
+
+  if (!teks) {
+    alert('Buat rekap terlebih dahulu.');
+    return;
+  }
+
+  navigator.clipboard.writeText(teks)
+    .then(function() {
+      alert('Rekap berhasil disalin. Silakan tempel ke grup WhatsApp RUKEM.');
+    })
+    .catch(function() {
+      alert('Gagal menyalin rekap. Silakan coba kembali.');
+    });
+}
+function downloadRekapPDFRUKEM() {
+  const data = window.dataRekapGrupWhatsAppRUKEM;
+
+  if (!data || data.length === 0) {
+    alert('Buat rekap iuran terlebih dahulu.');
+    return;
+  }
+
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert('Library PDF belum berhasil dimuat. Periksa koneksi internet.');
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'mm',
+    format: 'a4'
+  });
+
+  const bulan = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+  ];
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(15);
+  pdf.text(
+    'REKAP PEMBAYARAN IURAN RUKEM',
+    148.5,
+    13,
+    { align: 'center' }
+  );
+
+  pdf.setFontSize(11);
+  pdf.text(
+    'SHIRATIM MUSTAQIM - TAHUN ' + new Date().getFullYear(),
+    148.5,
+    20,
+    { align: 'center' }
+  );
+
+  const kolom = [
+    { header: 'No.', dataKey: 'no' },
+    { header: 'Nama Anggota', dataKey: 'nama' }
+  ];
+
+  bulan.forEach(function(b, index) {
+    kolom.push({
+      header: b,
+      dataKey: 'bulan' + index
+    });
+  });
+
+  const baris = data.map(function(item, index) {
+    const row = {
+      no: index + 1,
+      nama: item.nama
+    };
+
+    item.statusBulanan.forEach(function(status, i) {
+      row['bulan' + i] = status;
+    });
+
+    return row;
+  });
+
+  pdf.autoTable({
+    startY: 26,
+    columns: kolom,
+    body: baris,
+    theme: 'grid',
+    styles: {
+      fontSize: 7,
+      cellPadding: 2,
+      halign: 'center',
+      lineColor: [180, 190, 200],
+      lineWidth: 0.2
+    },
+    headStyles: {
+      fillColor: [16, 70, 129],
+      textColor: 255,
+      fontStyle: 'bold'
+    },
+    columnStyles: {
+      no: { cellWidth: 10 },
+      nama: { cellWidth: 45, halign: 'left' }
+    },
+    didParseCell: function(info) {
+      if (info.section === 'body' && info.column.dataKey !== 'nama' &&
+          info.column.dataKey !== 'no') {
+        if (info.cell.raw === 'LUNAS') {
+          info.cell.styles.textColor = [21, 128, 61];
+        } else if (info.cell.raw === 'BELUM LUNAS') {
+          info.cell.styles.textColor = [220, 38, 38];
+        } else {
+          info.cell.styles.textColor = [100, 116, 139];
+        }
+      }
+    },
+    margin: { left: 10, right: 10 }
+  });
+
+  const posisiY = pdf.lastAutoTable.finalY + 8;
+
+  pdf.setFontSize(8);
+  pdf.setFont('helvetica', 'normal');
+  pdf.text(
+    'Keterangan: LUNAS = Sudah membayar | BELUM LUNAS = Belum membayar | - = Belum menjadi anggota',
+    10,
+    posisiY
+  );
+
+  pdf.save('Rekap_Iuran_RUKEM_' + new Date().getFullYear() + '.pdf');
+}
+async function muatPeringatanTerakhirRUKEM() {
+  const status = document.getElementById(
+    'statusPeringatanTerakhirRUKEM'
+  );
+
+  const area = document.getElementById(
+    'daftarPeringatanTerakhirRUKEM'
+  );
+
+  status.textContent = 'Memeriksa daftar peringatan terakhir...';
+  area.innerHTML = '';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarPeringatanTerakhirRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(
+        hasil.error || 'Gagal memeriksa peringatan terakhir.'
+      );
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      status.textContent = 'Pemeriksaan selesai.';
+      area.innerHTML =
+        '<p>Belum ada anggota yang memenuhi syarat peringatan terakhir.</p>';
+      return;
+    }
+
+    window.dataPeringatanTerakhirRUKEM = hasil.data;
+
+    status.textContent =
+      'Ditemukan ' + hasil.data.length +
+      ' anggota yang memenuhi syarat peringatan terakhir.';
+
+    area.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#b42318;color:white;">
+              <th style="padding:10px;">No</th>
+              <th style="padding:10px;">Nama Anggota</th>
+              <th style="padding:10px;">Jumlah Tunggakan</th>
+              <th style="padding:10px;">Total Tunggakan</th>
+              <th style="padding:10px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${hasil.data.map(function(item, index) {
+              return `
+                <tr>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${index + 1}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.nama}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.jumlahTunggakan} bulan
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    Rp${Number(item.totalTunggakan).toLocaleString('id-ID')}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    <button type="button"
+                      onclick="kirimPeringatanTerakhirRUKEM(${index})"
+                      style="background:#b42318;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;">
+                      ⚠️ WhatsApp Peringatan Terakhir
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  } catch (error) {
+    status.textContent = 'Gagal memeriksa daftar.';
+    area.textContent = error.message;
+  }
+}
+
+function kirimPeringatanTerakhirRUKEM(index) {
+  const data = window.dataPeringatanTerakhirRUKEM;
+
+  if (!data || !data[index]) {
+    alert('Data anggota tidak ditemukan.');
+    return;
+  }
+
+  const anggota = data[index];
+
+  let nomor = String(anggota.noWA || '').replace(/\D/g, '');
+
+  if (nomor.startsWith('0')) {
+    nomor = '62' + nomor.substring(1);
+  }
+
+  if (!nomor) {
+    alert('Nomor WhatsApp anggota belum tersedia.');
+    return;
+  }
+
+  const namaBulan = [
+    'Januari', 'Februari', 'Maret', 'April',
+    'Mei', 'Juni', 'Juli', 'Agustus',
+    'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const daftarPeriode = anggota.periodeTunggakan.map(function(item) {
+    return namaBulan[item.bulan - 1] + ' ' + item.tahun;
+  }).join(', ');
+
+  const pesan =
+    'Assalamu’alaikum Wr. Wb.\n\n' +
+    'Yth. Bapak/Ibu ' + anggota.nama + ',\n\n' +
+    'Ini merupakan PERINGATAN TERAKHIR dari Pengurus ' +
+    'RUKUN KEMATIAN SHIRATIM MUSTAQIM (RUKEM) ' +
+    'terkait tunggakan iuran keanggotaan Bapak/Ibu.\n\n' +
+    'Sebelumnya kami telah menyampaikan pengingat pertama, ' +
+    'namun berdasarkan catatan kami tunggakan masih belum diselesaikan.\n\n' +
+    'Periode tunggakan: ' + daftarPeriode + '\n' +
+    'Jumlah tunggakan: ' + anggota.jumlahTunggakan + ' bulan\n' +
+    'Total tagihan: Rp' +
+    Number(anggota.totalTunggakan).toLocaleString('id-ID') + '\n\n' +
+    'Kami mohon agar Bapak/Ibu segera menyelesaikan kewajiban iuran tersebut. ' +
+    'Apabila belum ada penyelesaian, pengurus akan melakukan pembahasan ' +
+    'mengenai status keanggotaan sesuai ketentuan organisasi.\n\n' +
+    'Jika pembayaran sudah dilakukan, mohon abaikan pesan ini dan ' +
+    'sampaikan bukti pembayaran kepada pengurus.\n\n' +
+    'Terima kasih atas perhatian dan kerja samanya.\n\n' +
+    'Wassalamu’alaikum Wr. Wb.\n' +
+    'Pengurus RUKEM';
+
+  const url = 'https://wa.me/' + nomor +
+    '?text=' + encodeURIComponent(pesan);
+
+  window.open(url, '_blank');
+
+  fetch(URL_BACKEND_RUKEM, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify({
+      action: 'catatLogWhatsAppRUKEM',
+      token: localStorage.getItem('tokenRUKEM'),
+      data: {
+        idAnggota: anggota.idAnggota,
+        namaAnggota: anggota.nama,
+        noWA: anggota.noWA,
+        jenisPesan: 'Peringatan Terakhir',
+        periode: daftarPeriode,
+        statusPengiriman: 'Disiapkan',
+        pesan: pesan
+      }
+    })
+  })
+  .then(function(response) {
+    return response.json();
+  })
+  .then(function(hasil) {
+    if (!hasil.success) {
+      alert('WhatsApp terbuka, tetapi riwayat gagal dicatat: ' +
+        (hasil.error || 'Kesalahan tidak diketahui.'));
+    }
+  })
+  .catch(function(error) {
+    alert('WhatsApp terbuka, tetapi riwayat gagal dicatat: ' +
+      error.message);
+  });
+}
+
+async function muatRiwayatWhatsAppRUKEM() {
+  const status = document.getElementById(
+    'statusRiwayatWhatsAppRUKEM'
+  );
+
+  const area = document.getElementById(
+    'daftarRiwayatWhatsAppRUKEM'
+  );
+
+  status.textContent = 'Memuat riwayat WhatsApp...';
+  area.innerHTML = '';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getLogWhatsAppRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat riwayat WhatsApp.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      status.textContent = 'Riwayat berhasil dimuat.';
+      area.innerHTML = '<p>Belum ada riwayat WhatsApp.</p>';
+      return;
+    }
+
+    window.dataRiwayatWhatsAppRUKEM = hasil.data;
+
+    status.textContent =
+      'Ditemukan ' + hasil.data.length + ' riwayat WhatsApp.';
+
+    area.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="padding:10px;">Waktu</th>
+              <th style="padding:10px;">Nama Anggota</th>
+              <th style="padding:10px;">Jenis Pesan</th>
+              <th style="padding:10px;">Status</th>
+              <th style="padding:10px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${hasil.data.map(function(item, index) {
+              return `
+                <tr>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.Waktu || '-'}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.Nama_Anggota || '-'}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.Jenis_Pesan || '-'}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.Status_Pengiriman || '-'}
+                  </td>
+                  <td style="padding:10px;border-bottom:1px solid #ddd;">
+                    ${item.Status_Pengiriman === 'Disiapkan'
+                      ? `<button type="button"
+                          onclick="tandaiWhatsAppTerkirimRUKEM(${index})"
+                          style="background:#16834a;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;">
+                          Tandai Terkirim
+                        </button>`
+                      : '—'}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  } catch (error) {
+    status.textContent = 'Gagal memuat riwayat.';
+    area.textContent = error.message;
+  }
+}
+
+async function tandaiWhatsAppTerkirimRUKEM(index) {
+  const data = window.dataRiwayatWhatsAppRUKEM;
+
+  if (!data || !data[index]) {
+    alert('Data riwayat WhatsApp tidak ditemukan.');
+    return;
+  }
+
+  const item = data[index];
+
+  if (!confirm(
+    'Apakah pesan WhatsApp untuk ' +
+    item.Nama_Anggota +
+    ' benar-benar sudah dikirim?'
+  )) {
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'tandaiLogWhatsAppTerkirimRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        idLogWA: item.ID_Log_WA
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(
+        hasil.error || 'Gagal mengubah status WhatsApp.'
+      );
+    }
+
+    alert('Status berhasil diubah menjadi Terkirim.');
+
+    await muatRiwayatWhatsAppRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+
+function kirimPengingatWhatsAppRUKEM(index) {
+  const data = window.dataPengingatWhatsAppRUKEM;
+
+  if (!data || !data[index]) {
+    alert('Data anggota tidak ditemukan.');
+    return;
+  }
+
+  const anggota = data[index];
+
+  let nomor = String(anggota.noWA || '').replace(/\D/g, '');
+
+  if (nomor.startsWith('0')) {
+    nomor = '62' + nomor.substring(1);
+  }
+
+  if (!nomor) {
+    alert('Nomor WhatsApp anggota belum tersedia.');
+    return;
+  }
+
+  const namaBulan = [
+    'Januari', 'Februari', 'Maret', 'April',
+    'Mei', 'Juni', 'Juli', 'Agustus',
+    'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const daftarPeriode = anggota.periodeTunggakan.map(function(item) {
+    return namaBulan[item.bulan - 1] + ' ' + item.tahun;
+  }).join(', ');
+
+  const pesan =
+    'Assalamu’alaikum Wr. Wb.\n\n' +
+    'Yth. Bapak/Ibu ' + anggota.nama + ',\n\n' +
+    'Kami dari Pengurus RUKUN KEMATIAN SHIRATIM MUSTAQIM (RUKEM) ' +
+    'ingin mengingatkan bahwa iuran keanggotaan Bapak/Ibu masih memiliki tunggakan.\n\n' +
+    'Periode tunggakan: ' + daftarPeriode + '\n' +
+    'Jumlah tunggakan: ' + anggota.jumlahTunggakan + ' bulan\n' +
+    'Total tagihan: Rp' +
+    Number(anggota.totalTunggakan).toLocaleString('id-ID') + '\n\n' +
+    'Mohon kiranya dapat melakukan pembayaran iuran tersebut.\n\n' +
+    'Terima kasih atas perhatian dan kerja samanya.\n\n' +
+    'Wassalamu’alaikum Wr. Wb.\n' +
+    'Pengurus RUKEM';
+
+  const url = 'https://wa.me/' + nomor +
+    '?text=' + encodeURIComponent(pesan);
+
+  // Buka WhatsApp terlebih dahulu agar tidak terblokir browser
+  window.open(url, '_blank');
+
+  // Catat pesan ke riwayat WhatsApp
+  fetch(URL_BACKEND_RUKEM, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify({
+      action: 'catatLogWhatsAppRUKEM',
+      token: localStorage.getItem('tokenRUKEM'),
+      data: {
+        idAnggota: anggota.idAnggota,
+        namaAnggota: anggota.nama,
+        noWA: anggota.noWA,
+        jenisPesan: 'Pengingat Pertama',
+        periode: daftarPeriode,
+        statusPengiriman: 'Disiapkan',
+        pesan: pesan
+      }
+    })
+  })
+  .then(function(response) {
+    return response.json();
+  })
+  .then(function(hasil) {
+    if (!hasil.success) {
+      alert('WhatsApp terbuka, tetapi riwayat gagal dicatat: ' +
+        (hasil.error || 'Kesalahan tidak diketahui.'));
+    }
+  })
+  .catch(function(error) {
+    alert('WhatsApp terbuka, tetapi riwayat gagal dicatat: ' +
+      error.message);
+  });
+}
+
+
+function bukaIdentitasRUKEM() {
+  document.getElementById('halamanPengaturanRUKEM').style.display = 'none';
+  document.getElementById('halamanIdentitasRUKEM').style.display = 'block';
+
+  muatIdentitasRUKEM();
+}
+
+async function muatIdentitasRUKEM() {
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getIdentitasRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat identitas RUKEM.');
+    }
+
+    const data = hasil.data;
+
+    document.getElementById('namaOrganisasiRUKEM').value = data.namaOrganisasi || '';
+    document.getElementById('alamatOrganisasiRUKEM').value = data.alamatOrganisasi || '';
+    document.getElementById('wilayahOrganisasiRUKEM').value = data.wilayahOrganisasi || '';
+    document.getElementById('ketuaRUKEM').value = data.ketua || '';
+    document.getElementById('sekretarisRUKEM').value = data.sekretaris || '';
+    document.getElementById('bendaharaRUKEM').value = data.bendahara || '';
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('formIdentitasRUKEM')
+    .addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const token = localStorage.getItem('tokenRUKEM');
+
+    const dataIdentitas = {
+      namaOrganisasi: document.getElementById('namaOrganisasiRUKEM').value,
+      alamatOrganisasi: document.getElementById('alamatOrganisasiRUKEM').value,
+      wilayahOrganisasi: document.getElementById('wilayahOrganisasiRUKEM').value,
+      ketua: document.getElementById('ketuaRUKEM').value,
+      sekretaris: document.getElementById('sekretarisRUKEM').value,
+      bendahara: document.getElementById('bendaharaRUKEM').value
+    };
+
+    try {
+      const response = await fetch(URL_BACKEND_RUKEM, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+          action: 'simpanIdentitasRUKEM',
+          data: dataIdentitas,
+          token: token
+        })
+      });
+
+      const hasil = await response.json();
+
+      if (!hasil.success) {
+        throw new Error(hasil.error || 'Gagal menyimpan identitas.');
+      }
+
+      alert(hasil.pesan || 'Identitas RUKEM berhasil disimpan.');
+
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+  });
+
+function bukaPengaturanIuranRUKEM() {
+  document.getElementById('halamanPengaturanRUKEM').style.display = 'none';
+  document.getElementById('halamanPengaturanIuranRUKEM').style.display = 'block';
+
+  muatPengaturanIuranRUKEM();
+}
+
+async function muatPengaturanIuranRUKEM() {
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getPengaturanIuranRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat pengaturan iuran.');
+    }
+
+    document.getElementById('nominalIuranBulananRUKEM').value =
+      hasil.data.iuranBulanan;
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+document.addEventListener('DOMContentLoaded', function() {
+
+  document.getElementById('formPengaturanIuranRUKEM')
+    .addEventListener('submit', async function(e) {
+
+      e.preventDefault();
+
+      const token = localStorage.getItem('tokenRUKEM');
+      const nominal = Number(
+        document.getElementById('nominalIuranBulananRUKEM').value
+      );
+
+      try {
+        const response = await fetch(URL_BACKEND_RUKEM, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({
+            action: 'simpanPengaturanIuranRUKEM',
+            nominal: nominal,
+            token: token
+          })
+        });
+
+        const hasil = await response.json();
+
+        if (!hasil.success) {
+          throw new Error(
+            hasil.error || 'Gagal menyimpan pengaturan iuran.'
+          );
+        }
+
+        alert('Pengaturan iuran berhasil disimpan.');
+
+      } catch (error) {
+        alert(error.message);
+      }
+
+    });
+
+});
+function bukaRiwayatAktivitasRUKEM() {
+
+  document.getElementById('halamanDashboard').style.display = 'none';
+
+  document.getElementById('halamanManajemenPenggunaRUKEM').style.display = 'none';
+
+  document.getElementById('halamanRiwayatAktivitasRUKEM').style.display = 'block';
+
+  muatLogAktivitasRUKEM();
+}
+async function muatLogAktivitasRUKEM() {
+
+  const area = document.getElementById('daftarLogAktivitasRUKEM');
+
+  area.innerHTML = 'Memuat riwayat aktivitas...';
+
+  try {
+
+    const token = localStorage.getItem('tokenRUKEM');
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'getLogAktivitasRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat riwayat aktivitas.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      area.innerHTML = 'Belum ada riwayat aktivitas.';
+      return;
+    }
+
+    let html = `
+      <table style="width:100%;border-collapse:collapse;min-width:750px;">
+        <thead>
+          <tr style="background:#104681;color:white;">
+            <th style="padding:10px;">Waktu</th>
+            <th style="padding:10px;">Nama Pengguna</th>
+            <th style="padding:10px;">Aktivitas</th>
+            <th style="padding:10px;">Modul</th>
+            <th style="padding:10px;">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
+    hasil.data.forEach(function(item) {
+
+      html += `
+        <tr>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${item.waktu || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${item.namaPengguna || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${item.aktivitas || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${item.modul || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${item.keterangan || '-'}</td>
+        </tr>
+      `;
+
+    });
+
+    html += `
+        </tbody>
+      </table>
+    `;
+
+    area.innerHTML = html;
+
+  } catch (error) {
+
+    area.innerHTML = `
+      <p style="color:#b91c1c;">${error.message}</p>
+    `;
+
+  }
+}
+ function bukaDashboardRUKEM() {
+
+  document.getElementById('halamanManajemenPenggunaRUKEM').style.display = 'none';
+  document.getElementById('halamanRiwayatAktivitasRUKEM').style.display = 'none';
+  document.getElementById('halamanPengaturanRUKEM').style.display = 'none';
+  document.getElementById('halamanIdentitasRUKEM').style.display = 'none';
+  document.getElementById('halamanPengaturanIuranRUKEM').style.display = 'none';
+  document.getElementById('halamanPengingatWhatsAppRUKEM').style.display = 'none';
+  document.getElementById('halamanDashboard').style.display = 'block';
+
+}
+ 
+async function muatDaftarPenggunaRUKEM() {
+  const area = document.getElementById('daftarPenggunaRUKEM');
+
+  area.innerHTML = 'Memuat daftar pengguna...';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'getDaftarPenggunaRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat daftar pengguna.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      area.innerHTML = 'Belum ada data pengguna.';
+      return;
+    }
+
+    let html = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="padding:10px;">No</th>
+              <th style="padding:10px;">Nama</th>
+              <th style="padding:10px;">Jabatan</th>
+              <th style="padding:10px;">Username</th>
+              <th style="padding:10px;">Status</th>
+              <th style="padding:10px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    hasil.data.forEach((pengguna, index) => {
+      html += `
+        <tr>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${index + 1}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${pengguna.nama || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${pengguna.jabatan || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${pengguna.username || '-'}</td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">${pengguna.status || '-'}</td>
+          
+<td style="padding:10px;border-bottom:1px solid #ddd;">
+  <button type="button"
+    onclick="bukaFormEditPenggunaRUKEM('${pengguna.id}')"
+    style="background:#e5a000;color:white;padding:8px 12px;
+           border:0;border-radius:6px;cursor:pointer;margin:3px;">
+    ✏️ Edit
+  </button>
+
+  <button type="button"
+    onclick="bukaFormResetPasswordRUKEM('${pengguna.id}', '${pengguna.nama}')"
+    style="background:#b91c1c;color:white;padding:8px 12px;
+           border:0;border-radius:6px;cursor:pointer;margin:3px;">
+    🔑 Reset Password
+  </button>
+
+  <button type="button"
+    onclick="hapusPenggunaRUKEMFrontend('${pengguna.id}', '${pengguna.nama}')"
+    style="background:#64748b;color:white;padding:8px 12px;
+           border:0;border-radius:6px;cursor:pointer;margin:3px;">
+    🗑️ Hapus
+  </button>
+
+</td>
+        </tr>
+      `;
+    });
+
+    html += `
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    area.innerHTML = html;
+
+  } catch (error) {
+    area.innerHTML = `
+      <p style="color:red;">${error.message}</p>
+    `;
+  }
+}
+
+function bukaFormEditPenggunaRUKEM(id) {
+  const area = document.getElementById('formEditPenggunaRUKEM');
+
+  // Ambil data dari daftar pengguna yang sudah dimuat
+  const tombolEdit = document.querySelectorAll(
+    '#daftarPenggunaRUKEM tbody tr'
+  );
+
+  let penggunaDipilih = null;
+
+  // Cari data pengguna berdasarkan ID melalui daftar backend
+  // Data akan dimuat kembali agar sesuai dengan data terbaru.
+  fetch(URL_BACKEND_RUKEM, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'getDaftarPenggunaRUKEM',
+      token: localStorage.getItem('tokenRUKEM')
+    })
+  })
+  .then(response => response.json())
+  .then(hasil => {
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil data pengguna.');
+    }
+
+    penggunaDipilih = hasil.data.find(
+      pengguna => String(pengguna.id) === String(id)
+    );
+
+    if (!penggunaDipilih) {
+      throw new Error('Data pengguna tidak ditemukan.');
+    }
+
+    document.getElementById('editIdPenggunaRUKEM').value =
+      penggunaDipilih.id;
+
+    document.getElementById('editNamaPenggunaRUKEM').value =
+      penggunaDipilih.nama || '';
+
+    document.getElementById('editJabatanPenggunaRUKEM').value =
+      penggunaDipilih.jabatan || '';
+
+    document.getElementById('editUsernamePenggunaRUKEM').value =
+      penggunaDipilih.username || '';
+
+    document.getElementById('editStatusPenggunaRUKEM').value =
+      penggunaDipilih.status || 'Aktif';
+
+    area.style.display = 'block';
+
+    area.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  })
+  .catch(error => {
+    alert(error.message);
+  });
+}
+
+function bukaFormResetPasswordRUKEM(id, nama) {
+
+  // Sembunyikan formulir edit jika sedang terbuka
+  document.getElementById('formEditPenggunaRUKEM').style.display = 'none';
+
+  // Isi identitas pengguna
+  document.getElementById('resetIdPenggunaRUKEM').value = id;
+  document.getElementById('resetNamaPenggunaRUKEM').textContent = nama;
+
+  // Kosongkan password sebelumnya
+  document.getElementById('resetPasswordBaruRUKEM').value = '';
+
+  // Tampilkan formulir reset password
+  const form = document.getElementById('formResetPasswordRUKEM');
+  form.style.display = 'block';
+
+  form.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+
+async function simpanResetPasswordRUKEM() {
+
+  const id = document.getElementById('resetIdPenggunaRUKEM').value;
+  const passwordBaru = document.getElementById('resetPasswordBaruRUKEM').value;
+
+  if (!id || !passwordBaru) {
+    alert('Password baru wajib diisi.');
+    return;
+  }
+
+  if (passwordBaru.length < 8) {
+    alert('Password baru minimal 8 karakter.');
+    return;
+  }
+
+  if (!confirm('Yakin ingin mengganti password pengguna ini?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'resetPasswordPenggunaRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          id: id,
+          passwordBaru: passwordBaru
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mereset password.');
+    }
+
+    alert('Password pengguna berhasil direset.');
+
+    document.getElementById('formResetPasswordRUKEM').style.display = 'none';
+    document.getElementById('resetPasswordBaruRUKEM').value = '';
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function hapusPenggunaRUKEMFrontend(id, nama) {
+
+  if (!confirm(
+    'Apakah Anda yakin ingin menghapus pengguna "' +
+    nama +
+    '"?\n\nAkun tersebut tidak dapat digunakan lagi.'
+  )) {
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'hapusPenggunaRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          id: id
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menghapus pengguna.');
+    }
+
+    alert('Pengguna berhasil dihapus.');
+
+    await muatDaftarPenggunaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function simpanEditPenggunaRUKEM() {
+
+  const id = document.getElementById('editIdPenggunaRUKEM').value;
+  const nama = document.getElementById('editNamaPenggunaRUKEM').value.trim();
+  const jabatan = document.getElementById('editJabatanPenggunaRUKEM').value;
+  const username = document.getElementById('editUsernamePenggunaRUKEM').value.trim();
+  const status = document.getElementById('editStatusPenggunaRUKEM').value;
+
+  if (!id || !nama || !jabatan || !username) {
+    alert('Semua data pengguna wajib diisi.');
+    return;
+  }
+
+  if (!confirm('Simpan perubahan data pengguna ini?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'editPenggunaRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          id: id,
+          nama: nama,
+          jabatan: jabatan,
+          username: username,
+          status: status
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memperbarui pengguna.');
+    }
+
+    alert('Data pengguna berhasil diperbarui.');
+
+    document.getElementById('formEditPenggunaRUKEM').style.display = 'none';
+
+    await muatDaftarPenggunaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function simpanPenggunaBaruRUKEM() {
+
+  const nama = document.getElementById('namaPenggunaBaru').value.trim();
+  const jabatan = document.getElementById('jabatanPenggunaBaru').value;
+  const username = document.getElementById('usernamePenggunaBaru').value.trim();
+  const password = document.getElementById('passwordPenggunaBaru').value;
+
+  if (!nama || !jabatan || !username || !password) {
+    alert('Semua data pengguna wajib diisi.');
+    return;
+  }
+
+  if (password.length < 8) {
+    alert('Password minimal 8 karakter.');
+    return;
+  }
+
+  if (!confirm('Apakah Anda yakin ingin menambahkan pengguna ini?')) {
+    return;
+  }
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'tambahPenggunaRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          nama: nama,
+          jabatan: jabatan,
+          username: username,
+          password: password
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menambahkan pengguna.');
+    }
+
+    alert('Pengguna berhasil ditambahkan.');
+
+    document.getElementById('namaPenggunaBaru').value = '';
+    document.getElementById('jabatanPenggunaBaru').value = '';
+    document.getElementById('usernamePenggunaBaru').value = '';
+    document.getElementById('passwordPenggunaBaru').value = '';
+
+    await muatDaftarPenggunaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+   async function muatDashboardRUKEM() {
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    // Ambil data anggota
+    const responseAnggota = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'getDaftarAnggotaRUKEM',
+        token: token
+      })
+    });
+
+    const hasilAnggota = await responseAnggota.json();
+
+    if (!hasilAnggota.success) {
+      throw new Error(hasilAnggota.error || 'Gagal memuat data anggota.');
+    }
+
+    const anggotaAktif = hasilAnggota.data.filter(function(item) {
+      return String(item.Status_Keanggotaan).trim() === 'Aktif';
+    });
+
+    // Ambil data kas
+    const responseKas = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'getRiwayatKasRUKEM',
+        token: token
+      })
+    });
+
+    const hasilKas = await responseKas.json();
+
+    if (!hasilKas.success) {
+      throw new Error(hasilKas.error || 'Gagal memuat data kas.');
+    }
+
+    // Tampilkan angka pada kartu Dashboard
+    document.getElementById('totalAnggota').textContent =
+      anggotaAktif.length;
+
+    const formatRupiah = function(angka) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0
+      }).format(angka || 0);
+    };
+
+    document.getElementById('totalPemasukan').textContent =
+      formatRupiah(hasilKas.totalPemasukan);
+
+    document.getElementById('totalPengeluaran').textContent =
+      formatRupiah(hasilKas.totalPengeluaran);
+
+    document.getElementById('saldoKas').textContent =
+      formatRupiah(hasilKas.saldo);
+        
+// Atur pilihan periode sesuai bulan dan tahun saat ini
+const sekarang = new Date();
+
+document.getElementById('filterBulanDashboard').value =
+  String(sekarang.getMonth() + 1);
+
+document.getElementById('filterTahunDashboard').value =
+  sekarang.getFullYear();
+
+// Muat ringkasan iuran sesuai periode terpilih
+await muatRekapIuranDashboardRUKEM();
+
+  } catch (error) {
+    console.error('Gagal memuat Dashboard:', error);
+  }
+}
+function bukaPembayaranIuranRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanPembayaranIuran').style.display = 'block';
+
+  muatPilihanAnggotaPembayaranRUKEM();
+}
+
+function bukaRiwayatPembayaranRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanPembayaranIuran').style.display = 'none';
+  document.getElementById('halamanRiwayatPembayaran').style.display = 'block';
+
+  muatRiwayatPembayaranRUKEM();
+}
+
+async function simpanFormTransaksiKasRUKEM(event) {
+  event.preventDefault();
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const dataTransaksi = {
+    tanggal: document.getElementById('tanggalTransaksiKas').value,
+    jenis: document.getElementById('jenisTransaksiKas').value,
+    kategori: document.getElementById('kategoriTransaksiKas').value,
+    uraian: document.getElementById('uraianTransaksiKas').value,
+    jumlah: document.getElementById('jumlahTransaksiKas').value,
+    sumber: document.getElementById('sumberTransaksiKas').value,
+    keterangan: document.getElementById('keteranganTransaksiKas').value
+  };
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'simpanTransaksiKasRUKEM',
+        token: token,
+        data: dataTransaksi
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyimpan transaksi kas.');
+    }
+
+    alert('Transaksi kas berhasil disimpan.');
+
+    document.getElementById('formTransaksiKasRUKEM').reset();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function bukaKasRUKEM() {
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanPembayaranIuran').style.display = 'none';
+  document.getElementById('halamanRiwayatPembayaran').style.display = 'none';
+  document.getElementById('halamanKasRUKEM').style.display = 'block';
+
+  muatDataKasRUKEM();
+}
+
+async function muatDataKasRUKEM() {
+  const tabel = document.getElementById('tabelRiwayatKasRUKEM');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  tabel.innerHTML = `
+    <tr>
+      <td colspan="7" style="padding:15px;text-align:center;">
+        Sedang memuat data kas...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRiwayatKasRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil data kas.');
+    }
+
+    document.getElementById('kasTotalPemasukan').textContent =
+      'Rp ' + Number(hasil.totalPemasukan || 0).toLocaleString('id-ID');
+
+    document.getElementById('kasTotalPengeluaran').textContent =
+      'Rp ' + Number(hasil.totalPengeluaran || 0).toLocaleString('id-ID');
+
+    document.getElementById('kasSaldo').textContent =
+      'Rp ' + Number(hasil.saldo || 0).toLocaleString('id-ID');
+
+    if (!hasil.data || hasil.data.length === 0) {
+      tabel.innerHTML = `
+        <tr>
+          <td colspan="7" style="padding:15px;text-align:center;">
+            Belum ada transaksi kas.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tabel.innerHTML = hasil.data.map((item, index) => {
+      const tanggal = item.Tanggal
+        ? new Date(item.Tanggal).toLocaleDateString('id-ID')
+        : '-';
+
+      const warna = item.Jenis === 'Pemasukan'
+        ? '#15803d'
+        : '#dc2626';
+
+      return `
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:12px;text-align:center;">${index + 1}</td>
+          <td style="padding:12px;">${tanggal}</td>
+          <td style="padding:12px;color:${warna};font-weight:bold;">
+            ${item.Jenis || '-'}
+          </td>
+          <td style="padding:12px;">${item.Kategori || '-'}</td>
+          <td style="padding:12px;">${item.Uraian || '-'}</td>
+          <td style="padding:12px;text-align:right;">
+            Rp ${Number(item.Jumlah || 0).toLocaleString('id-ID')}
+          </td>
+          <td style="padding:12px;">${item.Dicatat_Oleh || '-'}</td>
+        </tr>
+      `;
+    }).join('');
+
+  } catch (error) {
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="7" style="padding:15px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+  }
+}
+
+async function muatRiwayatPembayaranRUKEM() {
+  const tabel = document.getElementById('tabelRiwayatPembayaran');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  tabel.innerHTML = `
+    <tr>
+      <td colspan="7" style="padding:15px;text-align:center;">
+        Sedang memuat riwayat pembayaran...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRiwayatPembayaranIuranRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil riwayat pembayaran.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      tabel.innerHTML = `
+        <tr>
+          <td colspan="7" style="padding:15px;text-align:center;">
+            Belum ada riwayat pembayaran.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    const namaBulan = [
+      '', 'Januari', 'Februari', 'Maret',
+      'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September',
+      'Oktober', 'November', 'Desember'
+    ];
+
+    tabel.innerHTML = hasil.data.map((item, index) => {
+      const nomorBulan = Number(item.Bulan);
+
+      return `
+        <tr style="border-bottom:1px solid #e2e8f0;">
+          <td style="padding:12px;text-align:center;">${index + 1}</td>
+          <td style="padding:12px;">${item.Tanggal_Bayar || '-'}</td>
+          <td style="padding:12px;">${item.Nama_Anggota || '-'}</td>
+          <td style="padding:12px;">${namaBulan[nomorBulan] || item.Bulan || '-'}</td>
+          <td style="padding:12px;text-align:center;">${item.Tahun || '-'}</td>
+          <td style="padding:12px;text-align:right;">
+            Rp ${Number(item.Jumlah || 0).toLocaleString('id-ID')}
+          </td>
+          <td style="padding:12px;">${item.Metode_Pembayaran || '-'}</td>
+        </tr>
+      `;
+    }).join('');
+
+  } catch (error) {
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="7" style="padding:15px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+  }
+}
+
+async function muatPilihanAnggotaPembayaranRUKEM() {
+  const pilihan = document.getElementById('anggotaPembayaran');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  pilihan.innerHTML = '<option value="">Memuat data anggota...</option>';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarAnggotaRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil data anggota.');
+    }
+
+    const anggotaAktif = hasil.data.filter(anggota =>
+      String(anggota.Status_Keanggotaan).trim() === 'Aktif'
+    );
+
+    pilihan.innerHTML = '<option value="">-- Pilih Anggota --</option>';
+
+    anggotaAktif.forEach(anggota => {
+      pilihan.innerHTML += `
+        <option value="${anggota.ID_Anggota}">
+          ${anggota.Nama_Lengkap}
+        </option>
+      `;
+    });
+
+    if (anggotaAktif.length === 0) {
+      pilihan.innerHTML = '<option value="">Belum ada anggota aktif</option>';
+    }
+
+  } catch (error) {
+    pilihan.innerHTML = '<option value="">Gagal memuat anggota</option>';
+    alert(error.message);
+  }
+}
+async function simpanPembayaranIuranRUKEM(event) {
+  event.preventDefault();
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const dataPembayaran = {
+    idAnggota: document.getElementById('anggotaPembayaran').value,
+    bulan: document.getElementById('bulanPembayaran').value,
+    jumlahBulan: document.getElementById('jumlahBulanPembayaran').value,
+    tahun: document.getElementById('tahunPembayaran').value,
+    tanggalBayar: (function() {
+      const sekarang = new Date();
+      const tahun = sekarang.getFullYear();
+      const bulan = String(sekarang.getMonth() + 1).padStart(2, '0');
+      const tanggal = String(sekarang.getDate()).padStart(2, '0');
+      return `${tahun}-${bulan}-${tanggal}`;
+    })(),
+    jumlah: document.getElementById('jumlahPembayaran').value,
+    metodePembayaran: document.getElementById('metodePembayaran').value,
+    keterangan: document.getElementById('keteranganPembayaran').value
+  };
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'simpanPembayaranIuranRUKEM',
+        token: token,
+        data: dataPembayaran
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyimpan pembayaran.');
+    }
+
+    alert('Pembayaran iuran berhasil disimpan.');
+
+    document.getElementById('formPembayaranIuran').reset();
+
+    await muatDashboardRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+async function muatDataAnggotaRUKEM() {
+  const tabel = document.getElementById('tabelDataAnggota');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  tabel.innerHTML = `
+    <tr>
+      <td colspan="6" style="padding:15px;text-align:center;">
+        Sedang memuat data anggota...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarAnggotaRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil data anggota.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      tabel.innerHTML = `
+        <tr>
+          <td colspan="5" style="padding:15px;text-align:center;">
+            Belum ada data anggota.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    daftarAnggotaRUKEM = hasil.data;
+
+tabel.innerHTML = hasil.data.map((anggota, index) => `
+  <tr style="border-bottom:1px solid #e2e8f0;">
+    <td style="padding:12px;">${index + 1}</td>
+    <td style="padding:12px;">${anggota.Nama_Lengkap || '-'}</td>
+    <td style="padding:12px;">${anggota.No_KK || '-'}</td>
+    <td style="padding:12px;">${anggota.Alamat || '-'}</td>
+    <td style="padding:12px;">${anggota.No_WA || '-'}</td>
+    <td style="padding:12px;">${anggota.Keterangan || '-'}</td>
+    <td style="padding:12px;">${anggota.Status_Keanggotaan || '-'}</td>
+   <td style="padding:12px;text-align:center;">
+  <button type="button"
+    onclick="bukaEditAnggotaRUKEM(daftarAnggotaRUKEM[${index}])"
+    style="background:#2563eb;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:3px;">
+    Edit
+  </button>
+
+  <button type="button"
+    onclick="ubahStatusAnggotaRUKEM('${anggota.ID_Anggota}', '${anggota.Status_Keanggotaan}')"
+    style="background:#d97706;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:3px;">
+    Ubah Status
+  </button>
+
+  <button type="button"
+    onclick="bukaTanggunganAnggotaRUKEM('${anggota.ID_Anggota}', '${anggota.Nama_Lengkap}')"
+    style="background:#0f766e;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:3px;">
+    Kelola Tanggungan
+  </button>
+
+  <button type="button"
+    onclick="hapusAnggotaRUKEM('${anggota.ID_Anggota}', '${anggota.Nama_Lengkap}')"
+    style="background:#dc2626;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:3px;">
+    Hapus
+  </button>
+</td>
+    </tr>
+`).join('');
+
+  } catch (error) {
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="8" style="padding:15px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+  }
+}
+async function hapusAnggotaRUKEM(idAnggota, namaAnggota) {
+  const konfirmasi = confirm(
+    'Apakah Anda yakin ingin menghapus anggota "' +
+    namaAnggota +
+    '" secara permanen?\n\n' +
+    'Data yang memiliki riwayat pembayaran atau tanggungan tidak dapat dihapus.'
+  );
+
+  if (!konfirmasi) {
+    return;
+  }
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'hapusAnggotaRUKEM',
+        idAnggota: idAnggota,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(
+        hasil.error || 'Gagal menghapus anggota.'
+      );
+    }
+
+    alert(hasil.pesan || 'Data anggota berhasil dihapus.');
+
+    await muatDataAnggotaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+function bukaTanggunganAnggotaRUKEM(idAnggota, namaAnggota) {
+
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+
+  document.getElementById('halamanTanggunganAnggotaRUKEM').style.display = 'block';
+
+  document.getElementById('idAnggotaTanggunganRUKEM').value = idAnggota;
+
+  document.getElementById('namaKepalaKeluargaRUKEM').textContent =
+    'Anggota Utama: ' + namaAnggota;
+
+  document.getElementById('formTanggunganRUKEM').style.display = 'none';
+
+  muatTanggunganAnggotaRUKEM();
+}
+
+
+function kembaliDataAnggotaRUKEM() {
+
+  document.getElementById('halamanTanggunganAnggotaRUKEM').style.display = 'none';
+
+  document.getElementById('halamanDataAnggota').style.display = 'block';
+
+  muatDataAnggotaRUKEM();
+}
+
+
+function tampilkanFormTanggunganRUKEM() {
+
+  document.getElementById('formTanggunganRUKEM').style.display = 'block';
+
+}
+async function muatTanggunganAnggotaRUKEM() {
+
+  const tabel = document.getElementById('tabelTanggunganRUKEM');
+
+  const idAnggota = document.getElementById(
+    'idAnggotaTanggunganRUKEM'
+  ).value;
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  tabel.innerHTML = `
+    <tr>
+      <td colspan="6" style="padding:15px;text-align:center;">
+        Memuat data tanggungan...
+      </td>
+    </tr>
+  `;
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getTanggunganAnggotaRUKEM',
+        idAnggota: idAnggota,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(
+        hasil.error || 'Gagal memuat data tanggungan.'
+      );
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+
+      tabel.innerHTML = `
+        <tr>
+          <td colspan="6" style="padding:15px;text-align:center;">
+            Belum ada tanggungan keluarga.
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
+
+    tabel.innerHTML = hasil.data.map((item, index) => `
+      <tr style="border-bottom:1px solid #e2e8f0;">
+        <td style="padding:12px;">${index + 1}</td>
+        <td style="padding:12px;">${item.Nama_Tanggungan || '-'}</td>
+        <td style="padding:12px;">${item.Hubungan_Keluarga || '-'}</td>
+        <td style="padding:12px;">${item.Jenis_Kelamin || '-'}</td>
+        <td style="padding:12px;">${item.Tanggal_Lahir || '-'}</td>
+        <td style="padding:12px;">${item.Status_Tanggungan || '-'}</td>
+      </tr>
+    `).join('');
+
+  } catch (error) {
+
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="6" style="padding:15px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+
+  }
+}
+document.getElementById('formTambahTanggunganRUKEM')
+  .addEventListener('submit', async function(e) {
+
+    e.preventDefault();
+
+    const token = localStorage.getItem('tokenRUKEM');
+
+    const dataTanggungan = {
+      idAnggota: document.getElementById(
+        'idAnggotaTanggunganRUKEM'
+      ).value,
+
+      nama: document.getElementById(
+        'namaTanggunganRUKEM'
+      ).value,
+
+      hubungan: document.getElementById(
+        'hubunganTanggunganRUKEM'
+      ).value,
+
+      jenisKelamin: document.getElementById(
+        'jenisKelaminTanggunganRUKEM'
+      ).value,
+
+      tanggalLahir: document.getElementById(
+        'tanggalLahirTanggunganRUKEM'
+      ).value,
+
+      keterangan: document.getElementById(
+        'keteranganTanggunganRUKEM'
+      ).value
+    };
+
+    try {
+
+      const response = await fetch(URL_BACKEND_RUKEM, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+          action: 'tambahTanggunganRUKEM',
+          data: dataTanggungan,
+          token: token
+        })
+      });
+
+      const hasil = await response.json();
+
+      if (!hasil.success) {
+        throw new Error(
+          hasil.error || 'Gagal menyimpan tanggungan.'
+        );
+      }
+
+      alert('Data tanggungan berhasil disimpan.');
+
+      document.getElementById(
+        'formTambahTanggunganRUKEM'
+      ).reset();
+
+      document.getElementById(
+        'formTanggunganRUKEM'
+      ).style.display = 'none';
+
+      await muatTanggunganAnggotaRUKEM();
+
+    } catch (error) {
+
+      alert(error.message);
+
+    }
+
+  });
+function bukaEditAnggotaRUKEM(anggota) {
+  document.getElementById('formTambahAnggota').style.display = 'none';
+
+  document.getElementById('editIdAnggota').value = anggota.ID_Anggota;
+  document.getElementById('editNamaAnggota').value = anggota.Nama_Lengkap || '';
+  document.getElementById('editNoKKAnggota').value = anggota.No_KK || '';
+  document.getElementById('editAlamatAnggota').value = anggota.Alamat || '';
+  document.getElementById('editNoWAAnggota').value = anggota.No_WA || '';
+  document.getElementById('editKeteranganAnggota').value = anggota.Keterangan || '';
+  document.getElementById('editStatusAnggota').value =
+  anggota.Status_Keanggotaan || 'Aktif';
+  document.getElementById('formEditAnggota').style.display = 'block';
+
+  document.getElementById('formEditAnggota').scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+}
+function kembaliDashboardRUKEM() {
+
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanPembayaranIuran').style.display = 'none';
+  document.getElementById('halamanRiwayatPembayaran').style.display = 'none';
+  document.getElementById('halamanKasRUKEM').style.display = 'none';
+  document.getElementById('halamanSantunan').style.display = 'none';
+  document.getElementById('halamanRekapitulasiIuran').style.display = 'none';
+  document.getElementById('halamanLaporanRUKEM').style.display = 'none';
+  document.getElementById('halamanLaporanKasRUKEM').style.display = 'none';
+
+  document.getElementById('halamanDashboard').style.display = 'block';
+
+}
+function bukaDanaSantunanRUKEM() {
+
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanPembayaranIuran').style.display = 'none';
+  document.getElementById('halamanRiwayatPembayaran').style.display = 'none';
+  document.getElementById('halamanKasRUKEM').style.display = 'none';
+
+  document.getElementById('halamanSantunan').style.display = 'block';
+
+  muatDataSantunanRUKEM();
+  muatPilihanAnggotaSantunanRUKEM();
+
+}
+
+function bukaRekapitulasiIuranRUKEM() {
+
+  document.getElementById('halamanDashboard').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanPembayaranIuran').style.display = 'none';
+  document.getElementById('halamanRiwayatPembayaran').style.display = 'none';
+  document.getElementById('halamanKasRUKEM').style.display = 'none';
+  document.getElementById('halamanSantunan').style.display = 'none';
+
+  document.getElementById('halamanRekapitulasiIuran').style.display = 'block';
+
+  const sekarang = new Date();
+
+  document.getElementById('filterBulanRekap').value =
+    String(sekarang.getMonth() + 1);
+
+  document.getElementById('filterTahunRekap').value =
+    sekarang.getFullYear();
+
+  muatRekapitulasiIuranRUKEM();
+}
+
+
+async function muatRekapitulasiIuranRUKEM() {
+
+  const bulan = Number(document.getElementById('filterBulanRekap').value);
+  const tahun = document.getElementById('filterTahunRekap').value;
+  const token = localStorage.getItem('tokenRUKEM');
+  const area = document.getElementById('isiRekapitulasiIuran');
+
+  area.innerHTML = 'Memuat rekapitulasi iuran...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRekapIuranRUKEM',
+        bulan: bulan,
+        tahun: tahun,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil rekap iuran.');
+    }
+
+    const formatRupiah = function(nilai) {
+      return 'Rp ' + Number(nilai || 0).toLocaleString('id-ID');
+    };
+
+    const amanRekap = function(nilai) {
+      return String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[huruf];
+      });
+    };
+
+    const namaBulan = [
+      '',
+      'Januari', 'Februari', 'Maret', 'April',
+      'Mei', 'Juni', 'Juli', 'Agustus',
+      'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const periode = bulan === 0
+      ? 'Januari – Desember ' + tahun
+      : namaBulan[bulan] + ' ' + tahun;
+
+    const targetPerAnggota = Number(
+      hasil.targetIuranPerAnggota || (bulan === 0 ? 120000 : 10000)
+    );
+
+    let baris = '';
+
+    if (hasil.data && hasil.data.length > 0) {
+
+      baris = hasil.data.map(function(item, index) {
+
+        const statusLunas = Number(item.kekurangan || 0) <= 0;
+
+        return `
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${index + 1}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${amanRekap(item.nama)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${formatRupiah(item.jumlahBayar)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${formatRupiah(item.kekurangan)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              <span style="color:${statusLunas ? '#15803d' : '#dc2626'};font-weight:bold;">
+                ${statusLunas ? 'Lunas' : 'Belum Lunas'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+    } else {
+
+      baris = `
+        <tr>
+          <td colspan="5" style="padding:15px;text-align:center;">
+            Belum ada data anggota aktif.
+          </td>
+        </tr>
+      `;
+
+    }
+
+    area.innerHTML = `
+
+      <div style="background:#eff6ff;padding:16px;border-radius:10px;margin-bottom:16px;">
+        <h3 style="margin:0;color:#104681;">
+          Rekap Iuran Periode ${periode}
+        </h3>
+        <p style="margin:8px 0 0;">
+          Target iuran per anggota: <strong>${formatRupiah(targetPerAnggota)}</strong>
+        </p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px;">
+
+        <div style="background:#eff6ff;padding:16px;border-radius:10px;">
+          <small>Total Anggota Aktif</small>
+          <h2>${hasil.totalAnggota || 0}</h2>
+        </div>
+
+        <div style="background:#dcfce7;padding:16px;border-radius:10px;">
+          <small>Sudah Lunas</small>
+          <h2>${hasil.sudahLunas || 0}</h2>
+        </div>
+
+        <div style="background:#fee2e2;padding:16px;border-radius:10px;">
+          <small>Belum Lunas</small>
+          <h2>${hasil.belumLunas || 0}</h2>
+        </div>
+
+        <div style="background:#f1f5f9;padding:16px;border-radius:10px;">
+          <small>Total Penerimaan</small>
+          <h3>${formatRupiah(hasil.totalPenerimaan)}</h3>
+        </div>
+
+        <div style="background:#fff7ed;padding:16px;border-radius:10px;">
+          <small>Total Tunggakan</small>
+          <h3>${formatRupiah(hasil.totalTunggakan)}</h3>
+        </div>
+
+      </div>
+
+      <h3>Daftar Pembayaran Anggota</h3>
+
+      <div style="overflow-x:auto;margin-top:12px;">
+        <table style="width:100%;border-collapse:collapse;min-width:600px;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="padding:12px;">No.</th>
+              <th style="padding:12px;text-align:left;">Nama Anggota</th>
+              <th style="padding:12px;">Sudah Dibayar</th>
+              <th style="padding:12px;">Kekurangan</th>
+              <th style="padding:12px;">Status</th>
+            </tr>
+         
+</thead>
+          <tbody>
+            ${baris}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:20px;text-align:center;">
+        <button type="button"
+          onclick="cetakPDFRekapIuranRUKEM()"
+          style="background:#104681;color:white;padding:13px 22px;border:0;border-radius:8px;cursor:pointer;font-weight:bold;">
+          🖨️ Cetak / Download PDF
+        </button>
+      </div>
+    `;
+
+
+  } catch (error) {
+
+    area.innerHTML = `
+      <p style="color:red;padding:12px;">
+        Gagal memuat rekapitulasi: ${error.message}
+      </p>
+    `;
+
+    console.error('Kesalahan rekapitulasi iuran:', error);
+
+  }
+}
+
+async function ambilDataLaporanIuranRUKEM(bulan, tahun, areaId) {
+
+  const area = document.getElementById(areaId);
+  const token = localStorage.getItem('tokenRUKEM');
+
+  area.innerHTML = '<p>Memuat laporan iuran...</p>';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRekapIuranRUKEM',
+        bulan: bulan,
+        tahun: tahun,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil laporan iuran.');
+    }
+
+    const rupiah = nilai =>
+      'Rp ' + Number(nilai || 0).toLocaleString('id-ID');
+
+    const aman = nilai =>
+      String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[huruf];
+      });
+
+    const namaBulan = [
+      '', 'Januari', 'Februari', 'Maret', 'April',
+      'Mei', 'Juni', 'Juli', 'Agustus',
+      'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const periode = bulan === 0
+      ? 'Januari - Desember ' + tahun
+      : namaBulan[bulan] + ' ' + tahun;
+
+    const baris = (hasil.data || []).map(function(item, index) {
+      return `
+        <tr>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">
+            ${index + 1}
+          </td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">
+            ${aman(item.nama)}
+          </td>
+          <td style="padding:10px;text-align:right;border-bottom:1px solid #ddd;">
+            ${rupiah(item.jumlahBayar)}
+          </td>
+          <td style="padding:10px;text-align:right;border-bottom:1px solid #ddd;">
+            ${rupiah(item.kekurangan)}
+          </td>
+          <td style="padding:10px;text-align:center;border-bottom:1px solid #ddd;">
+            <strong style="color:${Number(item.kekurangan) <= 0 ? 'green' : 'red'};">
+              ${Number(item.kekurangan) <= 0 ? 'Lunas' : 'Belum Lunas'}
+            </strong>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    area.innerHTML = `
+      <div id="cetakIsiLaporanIuranRUKEM"
+           style="background:white;padding:20px;">
+
+        <div style="text-align:center;border-bottom:2px solid #222;padding-bottom:12px;">
+          <h2 style="margin:0;">RUKUN KEMATIAN SHIRATIM MUSTAQIM</h2>
+          <h3>LAPORAN IURAN ANGGOTA</h3>
+          <p>Periode ${periode}</p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0;">
+          <div style="background:#eff6ff;padding:12px;border-radius:8px;">
+            <small>Total Anggota</small>
+            <h3>${hasil.totalAnggota || 0}</h3>
+          </div>
+          <div style="background:#dcfce7;padding:12px;border-radius:8px;">
+            <small>Sudah Lunas</small>
+            <h3>${hasil.sudahLunas || 0}</h3>
+          </div>
+          <div style="background:#fee2e2;padding:12px;border-radius:8px;">
+            <small>Belum Lunas</small>
+            <h3>${hasil.belumLunas || 0}</h3>
+          </div>
+          <div style="background:#f1f5f9;padding:12px;border-radius:8px;">
+            <small>Total Penerimaan</small>
+            <h3>${rupiah(hasil.totalPenerimaan)}</h3>
+          </div>
+          <div style="background:#fff7ed;padding:12px;border-radius:8px;">
+            <small>Total Tunggakan</small>
+            <h3>${rupiah(hasil.totalTunggakan)}</h3>
+          </div>
+        </div>
+
+        <h3>Rincian Pembayaran Anggota</h3>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;min-width:600px;">
+            <thead>
+              <tr style="background:#104681;color:white;">
+                <th style="padding:10px;">No.</th>
+                <th style="padding:10px;text-align:left;">Nama Anggota</th>
+                <th style="padding:10px;">Sudah Dibayar</th>
+                <th style="padding:10px;">Kekurangan</th>
+                <th style="padding:10px;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${baris || '<tr><td colspan="5" style="padding:15px;text-align:center;">Tidak ada data anggota.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:space-around;gap:20px;text-align:center;margin-top:45px;">
+          <div>
+            Mengetahui,<br>Ketua RUKEM
+            <div style="margin-top:65px;font-weight:bold;text-decoration:underline;">
+              RUDI HARTONO
+            </div>
+          </div>
+          <div>
+            Bendahara
+            <div style="margin-top:85px;font-weight:bold;text-decoration:underline;">
+              SUPRAPTO
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:18px;">
+        <button type="button"
+          onclick="cetakLaporanIuranAnggotaRUKEM()"
+          style="background:#104681;color:white;padding:13px 22px;border:0;border-radius:8px;cursor:pointer;font-weight:bold;">
+          🖨️ Cetak / Download PDF
+        </button>
+      </div>
+    `;
+
+  } catch (error) {
+    area.innerHTML = `
+      <p style="color:red;padding:12px;">
+        Gagal memuat laporan: ${String(error.message)}
+      </p>
+    `;
+    console.error(error);
+  }
+}
+
+
+async function muatLaporanIuranBulananRUKEM() {
+  const bulan = Number(
+    document.getElementById('bulanLaporanIuranRUKEM').value
+  );
+
+  const tahun = Number(
+    document.getElementById('tahunLaporanIuranBulananRUKEM').value
+  );
+
+  if (!bulan || !tahun) {
+    alert('Silakan pilih bulan dan tahun.');
+    return;
+  }
+
+  await ambilDataLaporanIuranRUKEM(
+    bulan,
+    tahun,
+    'hasilLaporanIuranBulananRUKEM'
+  );
+}
+
+
+async function muatLaporanIuranTahunanRUKEM() {
+  const tahun = Number(
+    document.getElementById('tahunLaporanIuranTahunanRUKEM').value
+  );
+
+  if (!tahun || tahun < 2000) {
+    alert('Silakan masukkan tahun yang valid.');
+    return;
+  }
+
+  await ambilDataLaporanIuranRUKEM(
+    0,
+    tahun,
+    'hasilLaporanIuranTahunanRUKEM'
+  );
+}
+
+
+async function muatDataSantunanRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const tabel = document.getElementById('tabelRiwayatSantunan');
+
+  tabel.innerHTML = `
+    <tr>
+      <td colspan="8" style="padding:15px;text-align:center;">
+        Memuat data santunan...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRiwayatSantunanRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat data santunan.');
+    }
+
+    document.getElementById('totalSantunanDiserahkan').textContent =
+      hasil.totalSantunanDiserahkan || 0;
+
+    document.getElementById('totalDanaSantunan').textContent =
+      Number(hasil.totalDanaDiserahkan || 0).toLocaleString('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0
+      });
+
+    if (!hasil.data || hasil.data.length === 0) {
+      tabel.innerHTML = `
+        <tr>
+          <td colspan="8" style="padding:15px;text-align:center;">
+            Belum ada data santunan.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+    
+
+    function formatTanggalSantunan(nilai) {
+      if (!nilai) return '-';
+
+      const tanggal = new Date(nilai);
+
+      if (isNaN(tanggal.getTime())) return '-';
+
+      return tanggal.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'Asia/Jakarta'
+      });
+    }
+
+    function amanSantunan(nilai) {
+      return String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[huruf];
+      });
+    }
+
+    tabel.innerHTML = hasil.data.map(function(item, index) {
+      return `
+        <tr>
+          <td style="padding:12px;">${index + 1}</td>
+          <td style="padding:12px;">${amanSantunan(item.Nama_Anggota)}</td>
+          <td style="padding:12px;">${formatTanggalSantunan(item.Tanggal_Meninggal)}</td>
+          <td style="padding:12px;">${amanSantunan(item.Nama_Penerima)}</td>
+          <td style="padding:12px;">${amanSantunan(item.Hubungan_Penerima)}</td>
+          <td style="padding:12px;">${formatTanggalSantunan(item.Tanggal_Penyerahan)}</td>
+          <td style="padding:12px;">Rp ${Number(item.Jumlah_Santunan || 0).toLocaleString('id-ID')}</td>
+          <td style="padding:12px;">${amanSantunan(item.Status)}</td>
+        </tr>
+      `;
+    }).join('');
+
+  } catch (error) {
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="8" style="padding:15px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+
+    console.error('Gagal memuat santunan:', error);
+  }
+}
+async function simpanFormSantunanRUKEM(event) {
+
+  event.preventDefault();
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const dataSantunan = {
+    idAnggota: document.getElementById('anggotaSantunan').value,
+    tanggalMeninggal: document.getElementById('tanggalMeninggalSantunan').value,
+    namaPenerima: document.getElementById('namaPenerimaSantunan').value,
+    hubunganPenerima: document.getElementById('hubunganPenerimaSantunan').value,
+    noWAPenerima: document.getElementById('noWAPenerimaSantunan').value,
+    tanggalPenyerahan: document.getElementById('tanggalPenyerahanSantunan').value,
+    keterangan: document.getElementById('keteranganSantunan').value
+  };
+
+  if (!dataSantunan.idAnggota) {
+    alert('Silakan pilih anggota terlebih dahulu.');
+    return;
+  }
+
+  if (!confirm(
+    'Apakah Anda yakin akan menyimpan penyerahan santunan sebesar Rp2.500.000?'
+  )) {
+    return;
+  }
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'simpanSantunanRUKEM',
+        token: token,
+        data: dataSantunan
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyimpan santunan.');
+    }
+
+    alert('Penyerahan santunan berhasil disimpan.');
+
+    document.getElementById('formSantunanRUKEM').reset();
+
+    await muatDataSantunanRUKEM();
+
+  } catch (error) {
+
+    alert(error.message);
+    console.error('Gagal menyimpan santunan:', error);
+
+  }
+}
+async function muatPilihanAnggotaSantunanRUKEM() {
+
+  const pilihan = document.getElementById('anggotaSantunan');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  pilihan.innerHTML = '<option value="">Memuat data anggota...</option>';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarAnggotaRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat daftar anggota.');
+    }
+
+    const anggotaAktif = hasil.data.filter(function(anggota) {
+      return String(anggota.Status_Keanggotaan).trim() === 'Aktif';
+    });
+
+    pilihan.innerHTML = '<option value="">-- Pilih Anggota --</option>';
+
+    anggotaAktif.forEach(function(anggota) {
+      pilihan.innerHTML += `
+        <option value="${anggota.ID_Anggota}">
+          ${anggota.Nama_Lengkap}
+        </option>
+      `;
+    });
+
+    if (anggotaAktif.length === 0) {
+      pilihan.innerHTML = '<option value="">Belum ada anggota aktif</option>';
+    }
+
+  } catch (error) {
+    pilihan.innerHTML = '<option value="">Gagal memuat anggota</option>';
+    alert(error.message);
+  }
+}
+function logoutRUKEM() {
+  const token = localStorage.getItem('tokenRUKEM');
+
+  // Hapus data sesi dari browser
+  localStorage.removeItem('tokenRUKEM');
+  localStorage.removeItem('penggunaRUKEM');
+
+  // Sembunyikan dashboard
+  document.getElementById('halamanDashboard').style.display = 'none';
+
+  // Tampilkan kembali form login
+  document.querySelector('.login-wrapper').style.display = 'flex';
+
+  // Kosongkan form login
+  document.getElementById('formLogin').reset();
+
+  document.getElementById('statusLogin').textContent =
+    'Anda sudah logout. Silakan login kembali.';
+
+  // Kirim permintaan logout ke server
+  if (token) {
+    fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'logoutRUKEM',
+        token: token
+      })
+    }).catch(error => {
+      console.error('Gagal mengakhiri sesi server:', error);
+    });
+  }
+}
+document.getElementById('formAnggotaBaru').addEventListener('submit', async function(event) {
+  event.preventDefault();
+
+  const tombol = this.querySelector('button[type="submit"]');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const dataAnggota = {
+    nama: document.getElementById('namaAnggotaBaru').value.trim(),
+    noKK: document.getElementById('noKKAnggotaBaru').value.trim(),
+    alamat: document.getElementById('alamatAnggotaBaru').value.trim(),
+    noWA: document.getElementById('noWAAnggotaBaru').value.trim(),
+    keterangan: document.getElementById('keteranganAnggotaBaru').value.trim()
+  };
+
+  tombol.disabled = true;
+  tombol.textContent = 'MENYIMPAN...';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'tambahAnggotaRUKEM',
+        token: token,
+        data: dataAnggota
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyimpan anggota.');
+    }
+
+    alert('Anggota baru berhasil disimpan.');
+
+    this.reset();
+    document.getElementById('formTambahAnggota').style.display = 'none';
+
+    await muatDataAnggotaRUKEM();
+
+  } catch (error) {
+    alert(error.message || 'Terjadi kesalahan saat menyimpan anggota.');
+
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = 'Simpan Anggota';
+  }
+});
+document.getElementById('formAnggotaEdit').addEventListener('submit', async function(event) {
+  event.preventDefault();
+
+  const tombol = this.querySelector('button[type="submit"]');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const dataAnggota = {
+    id: document.getElementById('editIdAnggota').value,
+    nama: document.getElementById('editNamaAnggota').value.trim(),
+    noKK: document.getElementById('editNoKKAnggota').value.trim(),
+    alamat: document.getElementById('editAlamatAnggota').value.trim(),
+    noWA: document.getElementById('editNoWAAnggota').value.trim(),
+    keterangan: document.getElementById('editKeteranganAnggota').value.trim()
+  };
+  const statusBaru = document.getElementById('editStatusAnggota').value;
+
+const anggotaLama = daftarAnggotaRUKEM.find(function(anggota) {
+  return anggota.ID_Anggota === dataAnggota.id;
+});
+
+const statusLama = anggotaLama
+  ? anggotaLama.Status_Keanggotaan
+  : 'Aktif';
+  tombol.disabled = true;
+  tombol.textContent = 'MENYIMPAN...';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'editAnggotaRUKEM',
+        token: token,
+        data: dataAnggota
+      })
+    });
+
+    const hasil = await response.json();
+    // Simpan perubahan status jika ada
+if (
+  statusLama !== 'Dikeluarkan' &&
+  statusBaru !== statusLama
+) {
+  const responseStatus = await fetch(URL_BACKEND_RUKEM, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify({
+      action: 'ubahStatusAnggotaRUKEM',
+      token: token,
+      data: {
+        idAnggota: dataAnggota.id,
+        statusBaru: statusBaru,
+        token: token
+      }
+    })
+  });
+
+  const hasilStatus = await responseStatus.json();
+
+  if (!hasilStatus.success) {
+    throw new Error(
+      hasilStatus.error || 'Gagal mengubah status anggota.'
+    );
+  }
+}
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memperbarui anggota.');
+    }
+
+    alert('Data anggota berhasil diperbarui.');
+
+    document.getElementById('formEditAnggota').style.display = 'none';
+
+    await muatDataAnggotaRUKEM();
+
+  } catch (error) {
+    alert(error.message || 'Terjadi kesalahan.');
+
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = 'Simpan Perubahan';
+  }
+});
+async function ubahStatusAnggotaRUKEM(idAnggota, statusSekarang) {
+  const statusBaru = statusSekarang === 'Aktif'
+    ? 'Nonaktif'
+    : 'Aktif';
+
+  const konfirmasi = confirm(
+    'Apakah Anda yakin ingin mengubah status anggota menjadi ' +
+    statusBaru + '?'
+  );
+
+  if (!konfirmasi) return;
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'ubahStatusAnggotaRUKEM',
+        token: token,
+        data: {
+          idAnggota: idAnggota,
+          statusBaru: statusBaru,
+          token: token
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengubah status anggota.');
+    }
+
+    alert(hasil.pesan || 'Status anggota berhasil diubah.');
+
+    await muatDataAnggotaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function hitungJumlahPembayaranRUKEM() {
+  const jumlahBulan = Number(
+    document.getElementById('jumlahBulanPembayaran').value
+  );
+
+  const tarifBulanan = 10000;
+
+  document.getElementById('jumlahPembayaran').value =
+    jumlahBulan >= 1 && jumlahBulan <= 12
+      ? jumlahBulan * tarifBulanan
+      : '';
+}
+
+async function muatLaporanDanaSantunanRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const bulan = Number(
+    document.getElementById('bulanLaporanSantunanRUKEM').value
+  );
+  const tahun = Number(
+    document.getElementById('tahunLaporanSantunanRUKEM').value
+  );
+
+  const area = document.getElementById('hasilLaporanDanaSantunanRUKEM');
+
+  area.innerHTML = '<p style="text-align:center;">Memuat laporan santunan...</p>';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRiwayatSantunanRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat laporan santunan.');
+    }
+
+    const dataLaporan = (hasil.data || []).filter(function(item) {
+      if (String(item.Status || '').trim().toLowerCase() !== 'diserahkan') {
+        return false;
+      }
+
+      const tanggal = new Date(item.Tanggal_Penyerahan);
+
+      return !isNaN(tanggal.getTime()) &&
+        tanggal.getMonth() + 1 === bulan &&
+        tanggal.getFullYear() === tahun;
+    });
+
+    
+const totalDana = dataLaporan.reduce(function(total, item) {
+  return total + Number(item.Jumlah_Santunan || 0);
+}, 0);
+
+const namaBulan = [
+  'Januari', 'Februari', 'Maret', 'April',
+  'Mei', 'Juni', 'Juli', 'Agustus',
+  'September', 'Oktober', 'November', 'Desember'
+];
+
+area.innerHTML = `
+  <div id="isiCetakLaporanSantunanRUKEM"
+       style="background:white;padding:25px;border-radius:12px;">
+
+    <div style="text-align:center;border-bottom:2px solid #104681;padding-bottom:15px;">
+      <h2>RUKUN KEMATIAN SHIRATIM MUSTAQIM</h2>
+      <h3>LAPORAN DANA SANTUNAN</h3>
+      <p>Periode ${namaBulan[bulan - 1]} ${tahun}</p>
+    </div>
+
+    <div style="margin:20px 0;">
+      <p>Jumlah santunan diserahkan: <b>${dataLaporan.length} orang</b></p>
+      <p>Total dana santunan:
+        <b>Rp ${totalDana.toLocaleString('id-ID')}</b>
+      </p>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:#eaf1f8;">
+            <th style="border:1px solid #ccc;padding:9px;">No</th>
+            <th style="border:1px solid #ccc;padding:9px;">Nama Anggota</th>
+            <th style="border:1px solid #ccc;padding:9px;">Penerima</th>
+            <th style="border:1px solid #ccc;padding:9px;">Hubungan</th>
+            <th style="border:1px solid #ccc;padding:9px;">Tanggal Penyerahan</th>
+            <th style="border:1px solid #ccc;padding:9px;">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${dataLaporan.length ? dataLaporan.map(function(item, index) {
+            return `
+              <tr>
+                <td style="border:1px solid #ccc;padding:9px;text-align:center;">${index + 1}</td>
+                <td style="border:1px solid #ccc;padding:9px;">${item.Nama_Anggota || '-'}</td>
+                <td style="border:1px solid #ccc;padding:9px;">${item.Nama_Penerima || '-'}</td>
+                <td style="border:1px solid #ccc;padding:9px;">${item.Hubungan_Penerima || '-'}</td>
+                <td style="border:1px solid #ccc;padding:9px;">${item.Tanggal_Penyerahan || '-'}</td>
+                <td style="border:1px solid #ccc;padding:9px;text-align:right;">Rp ${Number(item.Jumlah_Santunan || 0).toLocaleString('id-ID')}</td>
+              </tr>
+            `;
+          }).join('') : `
+            <tr>
+              <td colspan="6" style="border:1px solid #ccc;padding:15px;text-align:center;">
+                Tidak ada santunan yang diserahkan pada periode ini.
+              </td>
+            </tr>
+          `}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;justify-content:space-around;text-align:center;margin-top:60px;">
+      <div>
+        Ketua RUKEM
+        <br><br><br><br>
+        <b>RUDI HARTONO</b>
+      </div>
+      <div>
+        Bendahara
+        <br><br><br><br>
+        <b>SUPRAPTO</b>
+      </div>
+    </div>
+
+  </div>
+`;
+
+    area.innerHTML += `
+      <button type="button"
+              onclick="cetakPDFLaporanSantunanRUKEM()"
+              style="width:100%;padding:14px;margin-top:15px;
+                     background:#126b45;color:white;border:0;
+                     border-radius:8px;cursor:pointer;">
+        🖨️ Cetak / Download PDF
+      </button>
+    `;
+
+
+  } catch (error) {
+    area.innerHTML = `
+      <p style="color:red;">${error.message}</p>
+    `;
+    console.error('Gagal memuat laporan santunan:', error);
+  }
+}
+
+function cetakPDFLaporanSantunanRUKEM() {
+
+  const isi = document.getElementById('isiCetakLaporanSantunanRUKEM');
+
+  if (!isi) {
+    alert('Laporan santunan belum tersedia.');
+    return;
+  }
+
+  const jendela = window.open('', '_blank');
+
+  if (!jendela) {
+    alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan.');
+    return;
+  }
+
+  jendela.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Laporan Dana Santunan RUKEM</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 20px;
+          color: #222;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+
+        th, td {
+          border: 1px solid #ccc;
+          padding: 8px;
+        }
+
+        th {
+          background: #eaf1f8;
+        }
+
+        @page {
+          size: A4 portrait;
+          margin: 15mm;
+        }
+      </style>
+    </head>
+    <body>
+      ${isi.innerHTML}
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  jendela.document.close();
+}
+
+async function muatRekapIuranDashboardRUKEM() {
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const bulan = document.getElementById(
+    'filterBulanDashboard'
+  ).value;
+
+  const tahun = document.getElementById(
+    'filterTahunDashboard'
+  ).value;
+
+  if (!tahun || Number(tahun) < 2020) {
+    alert('Tahun tidak valid.');
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRekapIuranRUKEM',
+        bulan: bulan,
+        tahun: tahun,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(
+        hasil.error || 'Gagal memuat rekap iuran.'
+      );
+    }
+
+    document.getElementById('iuranSudahBayar').textContent =
+      hasil.sudahLunas;
+
+    document.getElementById('iuranBelumBayar').textContent =
+      hasil.belumLunas;
+
+    document.getElementById('totalIuranBulanIni').textContent =
+      new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0
+      }).format(hasil.totalPenerimaan || 0);
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function bukaLaporanRUKEM() {
+
+  const daftarHalaman = [
+    'halamanDashboard',
+    'halamanDataAnggota',
+    'halamanPembayaranIuran',
+    'halamanRiwayatPembayaran',
+    'halamanKasRUKEM',
+    'halamanSantunan',
+    'halamanRekapitulasiIuran',
+    'halamanLaporanIuranAnggotaRUKEM',
+    'halamanLaporanKasRUKEM',
+    'halamanLaporanTunggakanIuranRUKEM',
+    'halamanLaporanDanaSantunanRUKEM',
+    'halamanLaporanKeuanganTahunanRUKEM'
+  ];
+
+  daftarHalaman.forEach(function(id) {
+    const halaman = document.getElementById(id);
+    if (halaman) {
+      halaman.style.display = 'none';
+    }
+  });
+
+  document.getElementById('halamanLaporanRUKEM').style.display = 'block';
+}
+
+function bukaLaporanKasRUKEM() {
+
+  const daftarHalaman = [
+    'halamanDashboard',
+    'halamanDataAnggota',
+    'halamanPembayaranIuran',
+    'halamanRiwayatPembayaran',
+    'halamanKasRUKEM',
+    'halamanSantunan',
+    'halamanRekapitulasiIuran',
+    'halamanLaporanRUKEM'
+  ];
+
+  daftarHalaman.forEach(function(id) {
+    const halaman = document.getElementById(id);
+
+    if (halaman) {
+      halaman.style.display = 'none';
+    }
+  });
+
+  const halamanKas = document.getElementById('halamanLaporanKasRUKEM');
+
+  if (halamanKas) {
+    halamanKas.style.display = 'block';
+    muatLaporanKasRUKEM();
+  } else {
+    alert('Halaman Laporan Kas RUKEM tidak ditemukan.');
+  }
+
+}
+
+function bukaLaporanIuranAnggotaRUKEM() {
+
+  const daftarHalaman = [
+    'halamanDashboard',
+    'halamanDataAnggota',
+    'halamanPembayaranIuran',
+    'halamanRiwayatPembayaran',
+    'halamanKasRUKEM',
+    'halamanSantunan',
+    'halamanRekapitulasiIuran',
+    'halamanLaporanRUKEM',
+    'halamanLaporanKasRUKEM',
+    'halamanLaporanIuranAnggotaRUKEM'
+  ];
+
+  daftarHalaman.forEach(function(id) {
+    const halaman = document.getElementById(id);
+    if (halaman) halaman.style.display = 'none';
+  });
+
+  document.getElementById('halamanLaporanIuranAnggotaRUKEM')
+    .style.display = 'block';
+
+  const sekarang = new Date();
+
+  document.getElementById('bulanLaporanIuranRUKEM').value =
+    String(sekarang.getMonth() + 1);
+
+  document.getElementById('tahunLaporanIuranBulananRUKEM').value =
+    sekarang.getFullYear();
+
+  document.getElementById('tahunLaporanIuranTahunanRUKEM').value =
+    sekarang.getFullYear();
+}
+
+function bukaLaporanTunggakanIuranRUKEM() {
+
+  const daftarHalaman = [
+    'halamanDashboard',
+    'halamanDataAnggota',
+    'halamanPembayaranIuran',
+    'halamanRiwayatPembayaran',
+    'halamanKasRUKEM',
+    'halamanSantunan',
+    'halamanRekapitulasiIuran',
+    'halamanLaporanRUKEM',
+    'halamanLaporanKasRUKEM',
+    'halamanLaporanIuranAnggotaRUKEM',
+    'halamanLaporanTunggakanIuranRUKEM'
+  ];
+
+  daftarHalaman.forEach(function(id) {
+    const halaman = document.getElementById(id);
+    if (halaman) halaman.style.display = 'none';
+  });
+
+  document.getElementById('halamanLaporanTunggakanIuranRUKEM')
+    .style.display = 'block';
+
+  const sekarang = new Date();
+
+  document.getElementById('bulanTunggakanRUKEM').value =
+    String(sekarang.getMonth() + 1);
+
+  document.getElementById('tahunTunggakanRUKEM').value =
+    sekarang.getFullYear();
+}
+function bukaLaporanDanaSantunanRUKEM() {
+
+  const daftarHalaman = [
+    'halamanDashboard',
+    'halamanDataAnggota',
+    'halamanPembayaranIuran',
+    'halamanRiwayatPembayaran',
+    'halamanKasRUKEM',
+    'halamanSantunan',
+    'halamanRekapitulasiIuran',
+    'halamanLaporanRUKEM',
+    'halamanLaporanKasRUKEM',
+    'halamanLaporanIuranAnggotaRUKEM',
+    'halamanLaporanTunggakanIuranRUKEM',
+    'halamanLaporanDanaSantunanRUKEM'
+  ];
+
+  daftarHalaman.forEach(function(id) {
+    const halaman = document.getElementById(id);
+    if (halaman) halaman.style.display = 'none';
+  });
+
+  document.getElementById('halamanLaporanDanaSantunanRUKEM')
+    .style.display = 'block';
+
+  const sekarang = new Date();
+
+  document.getElementById('bulanLaporanSantunanRUKEM').value =
+    String(sekarang.getMonth() + 1);
+
+  document.getElementById('tahunLaporanSantunanRUKEM').value =
+    sekarang.getFullYear();
+}
+
+function bukaLaporanKeuanganTahunanRUKEM() {
+
+  const daftarHalaman = [
+    'halamanDashboard',
+    'halamanDataAnggota',
+    'halamanPembayaranIuran',
+    'halamanRiwayatPembayaran',
+    'halamanKasRUKEM',
+    'halamanSantunan',
+    'halamanRekapitulasiIuran',
+    'halamanLaporanRUKEM',
+    'halamanLaporanKasRUKEM',
+    'halamanLaporanIuranAnggotaRUKEM',
+    'halamanLaporanTunggakanIuranRUKEM',
+    'halamanLaporanDanaSantunanRUKEM',
+    'halamanLaporanKeuanganTahunanRUKEM'
+  ];
+
+  daftarHalaman.forEach(function(id) {
+    const halaman = document.getElementById(id);
+    if (halaman) halaman.style.display = 'none';
+  });
+
+  document.getElementById('halamanLaporanKeuanganTahunanRUKEM')
+    .style.display = 'block';
+
+  const sekarang = new Date();
+
+  document.getElementById('tahunLaporanKeuanganRUKEM').innerHTML = '';
+
+  for (let tahun = sekarang.getFullYear(); tahun >= 2020; tahun--) {
+    const opsi = document.createElement('option');
+    opsi.value = tahun;
+    opsi.textContent = tahun;
+
+    document.getElementById('tahunLaporanKeuanganRUKEM')
+      .appendChild(opsi);
+  }
+
+}
+
+
+
+
+async function muatLaporanKeuanganTahunanRUKEM() {
+
+  const tahun = document.getElementById('tahunLaporanKeuanganRUKEM').value;
+  const area = document.getElementById('hasilLaporanKeuanganTahunanRUKEM');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  area.innerHTML = 'Sedang memuat laporan...';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getLaporanKeuanganTahunanRUKEM',
+        tahun: tahun,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil laporan.');
+    }
+
+    const namaBulan = [
+      'Januari', 'Februari', 'Maret', 'April',
+      'Mei', 'Juni', 'Juli', 'Agustus',
+      'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const formatRupiah = function(angka) {
+      return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+    };
+
+    const barisBulanan = hasil.rekapBulanan.map(function(item) {
+      const saldo = Number(item.pemasukan || 0) -
+                    Number(item.pengeluaran || 0);
+
+      return `
+        <tr>
+          <td>${namaBulan[item.bulan - 1]}</td>
+          <td style="text-align:right">${formatRupiah(item.pemasukan)}</td>
+          <td style="text-align:right">${formatRupiah(item.pengeluaran)}</td>
+          <td style="text-align:right">${formatRupiah(saldo)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const barisTransaksi = hasil.data.length > 0
+      ? hasil.data.map(function(item, index) {
+          const tanggal = item.Tanggal
+            ? new Date(item.Tanggal).toLocaleDateString('id-ID')
+            : '-';
+
+          return `
+            <tr>
+              <td>${index + 1}</td>
+              <td>${tanggal}</td>
+              <td>${item.Jenis || '-'}</td>
+              <td>${item.Kategori || '-'}</td>
+              <td>${item.Uraian || '-'}</td>
+              <td style="text-align:right">${formatRupiah(item.Jumlah)}</td>
+              <td>${item.Dicatat_Oleh || '-'}</td>
+            </tr>
+          `;
+        }).join('')
+      : '<tr><td colspan="7">Belum ada transaksi.</td></tr>';
+
+    area.innerHTML = `
+      <div id="areaCetakLaporanKeuanganTahunanRUKEM"
+           style="background:white;padding:22px;border-radius:12px;">
+
+        <h3 style="text-align:center;color:#104681;">
+          LAPORAN KEUANGAN TAHUNAN
+        </h3>
+
+        <h3 style="text-align:center;">
+          RUKEM SHIRATIM MUSTAQIM
+        </h3>
+
+        <p style="text-align:center;">Tahun ${hasil.tahun}</p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+
+          <div style="background:#dcfce7;padding:15px;border-radius:8px;">
+            Total Pemasukan
+            <h3>${formatRupiah(hasil.totalPemasukan)}</h3>
+          </div>
+
+          <div style="background:#fee2e2;padding:15px;border-radius:8px;">
+            Total Pengeluaran
+            <h3>${formatRupiah(hasil.totalPengeluaran)}</h3>
+          </div>
+
+          <div style="background:#dbeafe;padding:15px;border-radius:8px;">
+            Saldo Bersih
+            <h3>${formatRupiah(hasil.saldoBersih)}</h3>
+          </div>
+
+        </div>
+
+        <p>Jumlah transaksi: <b>${hasil.totalTransaksi}</b></p>
+
+        <h3>Rekapitulasi Keuangan Per Bulan</h3>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;" border="1" cellpadding="8">
+            <thead>
+              <tr>
+                <th>Bulan</th>
+                <th>Pemasukan</th>
+                <th>Pengeluaran</th>
+                <th>Saldo Bersih</th>
+              </tr>
+            </thead>
+            <tbody>${barisBulanan}</tbody>
+          </table>
+        </div>
+
+        <h3 style="margin-top:30px;">
+          Rincian Transaksi Tahun ${hasil.tahun}
+        </h3>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;" border="1" cellpadding="7">
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>Tanggal</th>
+                <th>Jenis</th>
+                <th>Kategori</th>
+                <th>Uraian</th>
+                <th>Jumlah</th>
+                <th>Dicatat Oleh</th>
+              </tr>
+            </thead>
+            <tbody>${barisTransaksi}</tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;text-align:center;margin-top:55px;gap:40px;">
+
+          <div style="width:50%;">
+            <p>Ketua RUKEM</p>
+            <br><br><br>
+            <p><b>RUDI HARTONO</b></p>
+          </div>
+
+          <div style="width:50%;">
+            <p>Bendahara</p>
+            <br><br><br>
+            <p><b>SUPRAPTO</b></p>
+          </div>
+
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        onclick="cetakPDFLaporanKeuanganTahunanRUKEM()"
+        style="width:100%;padding:14px;margin-top:20px;background:#126b45;color:white;border:0;border-radius:8px;cursor:pointer;font-size:16px;">
+        🖨️ Cetak / Download PDF
+     
+      </button>
+
+      <button
+        type="button"
+        onclick="bukaLaporanRUKEM()"
+        style="width:100%;padding:14px;margin-top:10px;
+               background:#64748b;color:white;border:0;
+               border-radius:8px;cursor:pointer;font-size:16px;">
+        ← Kembali ke Daftar Laporan
+      </button>
+    `;
+
+
+  } catch (error) {
+    console.error(error);
+
+    area.innerHTML = `
+      <div style="background:#fee2e2;padding:18px;border-radius:8px;color:#991b1b;">
+        ${error.message}
+      </div>
+    `;
+  }
+}
+
+
+function cetakPDFLaporanKeuanganTahunanRUKEM() {
+
+  const isi = document.getElementById(
+    'areaCetakLaporanKeuanganTahunanRUKEM'
+  );
+
+  if (!isi) {
+    alert('Area laporan tidak ditemukan.');
+    return;
+  }
+
+  const jendelaCetak = window.open('', '_blank');
+
+  if (!jendelaCetak) {
+    alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan.');
+    return;
+  }
+
+  jendelaCetak.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Laporan Keuangan Tahunan RUKEM</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 20px;
+          color: #222;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 11px;
+        }
+
+        th, td {
+          border: 1px solid #999;
+          padding: 7px;
+        }
+
+        th {
+          background: #104681;
+          color: white;
+        }
+
+        h3 {
+          text-align: center;
+        }
+
+        @page {
+          size: A4 landscape;
+          margin: 12mm;
+        }
+      </style>
+    </head>
+    <body>
+      ${isi.innerHTML}
+    </body>
+    </html>
+  `);
+
+  jendelaCetak.document.close();
+
+  jendelaCetak.onload = function() {
+    jendelaCetak.focus();
+    jendelaCetak.print();
+  };
+}
+
+async function muatLaporanTunggakanIuranRUKEM() {
+
+  const bulan = Number(
+    document.getElementById('bulanTunggakanRUKEM').value
+  );
+
+  const tahun = Number(
+    document.getElementById('tahunTunggakanRUKEM').value
+  );
+
+  const area = document.getElementById(
+    'hasilLaporanTunggakanIuranRUKEM'
+  );
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  if (!bulan || !tahun || tahun < 2000) {
+    alert('Silakan pilih bulan dan tahun yang valid.');
+    return;
+  }
+
+  area.innerHTML = '<p>Memuat data tunggakan...</p>';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRekapIuranRUKEM',
+        bulan: bulan,
+        tahun: tahun,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil data tunggakan.');
+    }
+
+    const rupiah = function(nilai) {
+      return 'Rp ' + Number(nilai || 0).toLocaleString('id-ID');
+    };
+
+    const aman = function(nilai) {
+      return String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[huruf];
+      });
+    };
+
+    const namaBulan = [
+      '', 'Januari', 'Februari', 'Maret', 'April',
+      'Mei', 'Juni', 'Juli', 'Agustus',
+      'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const periode = namaBulan[bulan] + ' ' + tahun;
+
+    const dataTunggakan = (hasil.data || []).filter(function(item) {
+      return Number(item.kekurangan || 0) > 0;
+    });
+
+    const baris = dataTunggakan.map(function(item, index) {
+      return `
+        <tr>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">
+            ${index + 1}
+          </td>
+          <td style="padding:10px;border-bottom:1px solid #ddd;">
+            ${aman(item.nama)}
+          </td>
+          <td style="padding:10px;text-align:right;border-bottom:1px solid #ddd;">
+            ${rupiah(item.jumlahBayar)}
+          </td>
+          <td style="padding:10px;text-align:right;border-bottom:1px solid #ddd;">
+            <strong style="color:#dc2626;">
+              ${rupiah(item.kekurangan)}
+            </strong>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    area.innerHTML = `
+      <div id="cetakIsiLaporanTunggakanRUKEM"
+           style="background:white;padding:20px;">
+
+        <div style="text-align:center;border-bottom:2px solid #222;padding-bottom:12px;">
+          <h2>RUKUN KEMATIAN SHIRATIM MUSTAQIM</h2>
+          <h3>LAPORAN TUNGGAKAN IURAN ANGGOTA</h3>
+          <p>Periode ${periode}</p>
+        </div>
+
+        <div style="background:#fee2e2;padding:15px;border-radius:8px;margin:18px 0;">
+          <p>Jumlah anggota menunggak:
+            <strong>${dataTunggakan.length} anggota</strong>
+          </p>
+          <h3 style="color:#b91c1c;">
+            Total Tunggakan: ${rupiah(hasil.totalTunggakan)}
+          </h3>
+        </div>
+
+        <h3>Daftar Anggota yang Belum Lunas</h3>
+
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;min-width:550px;">
+            <thead>
+              <tr style="background:#104681;color:white;">
+                <th style="padding:10px;">No.</th>
+                <th style="padding:10px;text-align:left;">Nama Anggota</th>
+                <th style="padding:10px;">Sudah Dibayar</th>
+                <th style="padding:10px;">Tunggakan</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${baris || '<tr><td colspan="4" style="padding:15px;text-align:center;">Tidak ada anggota yang menunggak pada periode ini.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex;justify-content:space-around;gap:20px;text-align:center;margin-top:45px;">
+          <div>
+            Mengetahui,<br>Ketua RUKEM
+            <div style="margin-top:65px;font-weight:bold;text-decoration:underline;">
+              RUDI HARTONO
+            </div>
+          </div>
+          <div>
+            Bendahara
+            <div style="margin-top:85px;font-weight:bold;text-decoration:underline;">
+              SUPRAPTO
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:18px;">
+        <button type="button"
+          onclick="cetakPDFTunggakanIuranRUKEM()"
+          style="background:#104681;color:white;padding:13px 22px;border:0;border-radius:8px;cursor:pointer;font-weight:bold;">
+          🖨️ Cetak / Download PDF
+        </button>
+      </div>
+    `;
+
+  } catch (error) {
+    area.innerHTML = `
+      <p style="color:red;padding:12px;">
+        Gagal memuat laporan tunggakan: ${String(error.message)}
+      </p>
+    `;
+    console.error('Kesalahan laporan tunggakan:', error);
+  }
+}
+
+function cetakPDFTunggakanIuranRUKEM() {
+
+  const isi = document.getElementById(
+    'cetakIsiLaporanTunggakanRUKEM'
+  );
+
+  if (!isi) {
+    alert('Data laporan tunggakan belum tersedia.');
+    return;
+  }
+
+  const jendela = window.open('', '_blank');
+
+  if (!jendela) {
+    alert('Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan.');
+    return;
+  }
+
+  jendela.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Laporan Tunggakan Iuran RUKEM</title>
+      <meta charset="UTF-8">
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          color: #222;
+          padding: 20px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+
+        th, td {
+          border: 1px solid #999;
+          padding: 8px;
+          font-size: 12px;
+        }
+
+        th {
+          background: #e2e8f0 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        @page {
+          size: A4 portrait;
+          margin: 15mm;
+        }
+
+        @media print {
+          body {
+            padding: 0;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+      ${isi.innerHTML}
+    </body>
+    </html>
+  `);
+
+  jendela.document.close();
+
+  jendela.onload = function() {
+    jendela.focus();
+    jendela.print();
+  };
+}
+
+async function muatLaporanKasRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const area = document.getElementById('isiLaporanKasRUKEM');
+
+  area.innerHTML = 'Memuat laporan kas...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getRiwayatKasRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil laporan kas.');
+    }
+
+    const formatRupiah = function(nilai) {
+      return 'Rp ' + Number(nilai || 0).toLocaleString('id-ID');
+    };
+
+    const amanKas = function(nilai) {
+      return String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[huruf];
+      });
+    };
+
+    const formatTanggal = function(nilai) {
+      if (!nilai) return '-';
+
+      const tanggal = new Date(nilai);
+
+      if (isNaN(tanggal.getTime())) return '-';
+
+      return tanggal.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+      });
+    };
+
+    let baris = '';
+
+    if (hasil.data && hasil.data.length > 0) {
+
+      baris = hasil.data.map(function(item, index) {
+
+        const pemasukan = item.Jenis === 'Pemasukan';
+
+        return `
+          <tr>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${index + 1}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${formatTanggal(item.Tanggal)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${amanKas(item.Nomor_Transaksi)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${amanKas(item.Jenis)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${amanKas(item.Kategori)}
+            </td>
+            <td style="padding:10px;border-bottom:1px solid #e2e8f0;">
+              ${amanKas(item.Uraian)}
+            </td>
+            <td style="padding:10px;text-align:right;border-bottom:1px solid #e2e8f0;color:${pemasukan ? '#15803d' : '#dc2626'};font-weight:bold;">
+              ${formatRupiah(item.Jumlah)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+    } else {
+
+      baris = `
+        <tr>
+          <td colspan="7" style="padding:15px;text-align:center;">
+            Belum ada transaksi kas.
+          </td>
+        </tr>
+      `;
+
+    }
+
+    area.innerHTML = `
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px;">
+
+        <div style="background:#dcfce7;padding:18px;border-radius:10px;">
+          <small>Total Pemasukan</small>
+          <h2 style="color:#15803d;">
+            ${formatRupiah(hasil.totalPemasukan)}
+          </h2>
+        </div>
+
+        <div style="background:#fee2e2;padding:18px;border-radius:10px;">
+          <small>Total Pengeluaran</small>
+          <h2 style="color:#dc2626;">
+            ${formatRupiah(hasil.totalPengeluaran)}
+          </h2>
+        </div>
+
+        <div style="background:#eff6ff;padding:18px;border-radius:10px;">
+          <small>Saldo Kas</small>
+          <h2 style="color:#104681;">
+            ${formatRupiah(hasil.saldo)}
+          </h2>
+        </div>
+
+        <div style="background:#f1f5f9;padding:18px;border-radius:10px;">
+          <small>Total Transaksi</small>
+          <h2>${hasil.totalTransaksi || 0}</h2>
+        </div>
+
+      </div>
+
+      <h3 style="color:#104681;">Riwayat Transaksi Kas</h3>
+
+      <div style="overflow-x:auto;margin-top:12px;">
+        <table style="width:100%;border-collapse:collapse;min-width:850px;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="padding:12px;">No.</th>
+              <th style="padding:12px;">Tanggal</th>
+              <th style="padding:12px;">Nomor</th>
+              <th style="padding:12px;">Jenis</th>
+              <th style="padding:12px;">Kategori</th>
+              <th style="padding:12px;text-align:left;">Uraian</th>
+              <th style="padding:12px;">Jumlah</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${baris}
+          </tbody>
+        </table>
+      </div>
+            <div style="margin-top:22px;text-align:center;">
+        <button type="button"
+          onclick="cetakPDFLaporanKasRUKEM()"
+          style="background:#104681;color:white;
+          padding:13px 22px;border:0;border-radius:8px;
+          cursor:pointer;font-weight:bold;">
+          🖨️ Cetak / Download PDF
+        </button>
+      </div>  
+      `;
+
+   } catch (error) {
+
+    area.innerHTML = `
+      <p style="color:red;padding:12px;">
+        Gagal memuat laporan kas: ${String(error.message)}
+      </p>
+    `;
+
+    console.error('Kesalahan laporan kas:', error);
+
+  }
+}
+</script>
+<script>
+function cetakPDFRekapIuranRUKEM() {
+
+  const area = document.getElementById('isiRekapitulasiIuran');
+
+  if (!area || !area.innerHTML.trim()) {
+    alert('Data rekap iuran belum tersedia.');
+    return;
+  }
+
+  const isiLaporan = area.innerHTML;
+  const bulan = document.getElementById('filterBulanRekap').value;
+const tahun = document.getElementById('filterTahunRekap').value;
+
+const daftarBulan = [
+  'Januari', 'Februari', 'Maret', 'April',
+  'Mei', 'Juni', 'Juli', 'Agustus',
+  'September', 'Oktober', 'November', 'Desember'
+];
+
+const namaPeriode = bulan === '0'
+  ? 'Tahunan'
+  : daftarBulan[Number(bulan) - 1];
+
+const namaFilePDF = `Rekap_Iuran_RUKEM_${namaPeriode}_${tahun}`;
+
+  const jendelaCetak = window.open('', '_blank');
+
+  if (!jendelaCetak) {
+    alert('Pop-up diblokir browser. Izinkan pop-up untuk aplikasi ini.');
+    return;
+  }
+
+  jendelaCetak.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>${namaFilePDF}</title>
+
+      <style>
+        @page {
+          size: A4 portrait;
+          margin: 15mm;
+        }
+
+        body {
+          font-family: Arial, sans-serif;
+          color: #1e293b;
+          font-size: 11px;
+        }
+
+        .kop {
+          text-align: center;
+          border-bottom: 3px double #104681;
+          padding-bottom: 12px;
+          margin-bottom: 20px;
+        }
+
+        .kop h2 {
+          color: #104681;
+          margin: 0 0 6px;
+          font-size: 19px;
+        }
+
+        .kop p {
+          margin: 4px 0;
+        }
+
+        h3 {
+          font-size: 14px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 10px;
+        }
+
+        th {
+          background: #104681 !important;
+          color: white !important;
+          padding: 9px 5px;
+          border: 1px solid #cbd5e1;
+        }
+
+        td {
+          padding: 8px 5px;
+          border: 1px solid #cbd5e1;
+        }
+
+        .ringkasan {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          margin-bottom: 20px;
+        }
+
+        .ringkasan > div {
+          border: 1px solid #cbd5e1;
+          padding: 10px;
+          border-radius: 5px;
+        }
+
+        button {
+          display: none !important;
+        }
+
+        .tanda-tangan {
+          margin-top: 45px;
+          display: flex;
+          justify-content: space-between;
+          text-align: center;
+        }
+
+        .ttd {
+          width: 40%;
+        }
+
+        .nama-ttd {
+          margin-top: 65px;
+          font-weight: bold;
+          text-decoration: underline;
+        }
+
+        @media print {
+          body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+
+          tr {
+            page-break-inside: avoid;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+
+      <div class="kop">
+        <h2>RUKUN KEMATIAN SHIRATIM MUSTAQIM</h2>
+        <p>Perumahan Taman Pesona Rajeg Mulya</p>
+        <p>SISTEM INFORMASI KAS DAN IURAN ANGGOTA</p>
+      </div>
+
+      ${isiLaporan}
+
+      <div class="tanda-tangan">
+  <div class="ttd">
+    Mengetahui,<br>
+    Ketua RUKEM
+    <div class="nama-ttd">RUDI HARTONO</div>
+  </div>
+
+  <div class="ttd">
+    Bendahara
+    <div class="nama-ttd">SUPRAPTO</div>
+  </div>
+</div>
+
+      <p style="text-align:right;margin-top:25px;font-size:10px;">
+        Dicetak pada: ${new Date().toLocaleDateString('id-ID')}
+      </p>
+
+    </body>
+    </ht` + `ml>
+  `);
+
+  jendelaCetak.document.close();
+
+  jendelaCetak.onload = function() {
+    jendelaCetak.focus();
+    jendelaCetak.print();
+  };
+}
+function cetakPDFLaporanKasRUKEM() {
+  const area = document.getElementById('isiLaporanKasRUKEM');
+
+  if (!area || !area.innerHTML.trim()) {
+    alert('Data laporan kas belum tersedia.');
+    return;
+  }
+
+  const isiLaporan = area.innerHTML;
+  const namaFilePDF = 'Laporan_Kas_RUKEM_' + new Date().getFullYear();
+
+  const jendelaCetak = window.open('', '_blank');
+
+  if (!jendelaCetak) {
+    alert('Pop-up diblokir browser. Izinkan pop-up untuk aplikasi ini.');
+    return;
+  }
+
+  jendelaCetak.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>${namaFilePDF}</title>
+      <style>
+        @page {
+          size: A4 landscape;
+          margin: 12mm;
+        }
+
+        body {
+          font-family: Arial, sans-serif;
+          color: #1e293b;
+          font-size: 11px;
+        }
+
+        .kop {
+          text-align: center;
+          border-bottom: 3px double #104681;
+          padding-bottom: 12px;
+          margin-bottom: 20px;
+        }
+
+        .kop h2 {
+          color: #104681;
+          margin: 0 0 6px;
+          font-size: 19px;
+        }
+
+        .kop p {
+          margin: 4px 0;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 10px;
+        }
+
+        th {
+          background: #104681 !important;
+          color: white !important;
+          padding: 9px 5px;
+          border: 1px solid #cbd5e1;
+        }
+
+        td {
+          padding: 8px 5px;
+          border: 1px solid #cbd5e1;
+        }
+
+        button {
+          display: none !important;
+        }
+
+        .tanda-tangan {
+          margin-top: 45px;
+          display: flex;
+          justify-content: space-between;
+          text-align: center;
+        }
+
+        .ttd {
+          width: 40%;
+        }
+
+        .nama-ttd {
+          margin-top: 65px;
+          font-weight: bold;
+          text-decoration: underline;
+        }
+
+        @media print {
+          body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+
+          tr {
+            page-break-inside: avoid;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="kop">
+        <h2>RUKUN KEMATIAN SHIRATIM MUSTAQIM</h2>
+        <p>Perumahan Taman Pesona Rajeg Mulya</p>
+        <p>LAPORAN KAS RUKEM</p>
+      </div>
+
+      ${isiLaporan}
+
+      <div class="tanda-tangan">
+        <div class="ttd">
+          Mengetahui,<br>
+          Ketua RUKEM
+          <div class="nama-ttd">RUDI HARTONO</div>
+        </div>
+
+        <div class="ttd">
+          Bendahara
+          <div class="nama-ttd">SUPRAPTO</div>
+        </div>
+      </div>
+
+      <p style="text-align:right;margin-top:25px;font-size:10px;">
+        Dicetak pada: ${new Date().toLocaleDateString('id-ID')}
+      </p>
+    </body>
+    </ht` + `ml>
+  `);
+
+  jendelaCetak.document.close();
+  jendelaCetak.focus();
+  setTimeout(function() {
+    jendelaCetak.print();
+  }, 250);
+}
+</script>
+
+<!-- HALAMAN LAPORAN RUKEM -->
+<div id="halamanLaporanRUKEM" style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div>
+      <h2 style="color:#104681;">📄 Laporan RUKEM</h2>
+      <p style="color:#64748b;margin-top:6px;">
+        Pusat informasi dan laporan keuangan RUKEM Shiratim Mustaqim.
+      </p>
+    </div>
+
+    <button type="button" onclick="kembaliDashboardRUKEM()" style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:22px;">
+    <div onclick="bukaLaporanKasRUKEM()" style="background:white;padding:20px;border-radius:12px;border:1px solid #e2e8f0;cursor:pointer;transition:0.2s;">
+      <h3 style="color:#104681;">💰 Laporan Kas RUKEM</h3>
+      <p>Ringkasan pemasukan, pengeluaran, dan saldo kas.</p>
+      <p style="color:#104681;font-weight:bold;margin-top:12px;">
+        Buka Laporan →
+      </p>
+    </div>
+
+   
+<div onclick="bukaLaporanIuranAnggotaRUKEM()"
+     style="background:white;padding:20px;border-radius:12px;
+     border:1px solid #e2e8f0;cursor:pointer;">
+
+  <h3 style="color:#104681;">👥 Laporan Iuran Anggota</h3>
+
+  <p>Rekap pembayaran iuran anggota bulanan dan tahunan.</p>
+
+  <p style="color:#104681;font-weight:bold;margin-top:12px;">
+    Buka Laporan →
+  </p>
+</div>
+
+
+    
+<div onclick="bukaLaporanTunggakanIuranRUKEM()"
+     style="background:white;padding:20px;border-radius:12px;
+     border:1px solid #e2e8f0;cursor:pointer;">
+
+  <h3 style="color:#104681;">📋 Laporan Tunggakan Iuran</h3>
+
+  <p>Daftar anggota yang belum melunasi iuran.</p>
+
+  <p style="color:#104681;font-weight:bold;margin-top:12px;">
+    Buka Laporan →
+  </p>
+</div>
+
+
+    <div onclick="bukaLaporanDanaSantunanRUKEM()"
+     style="background:white;padding:20px;border-radius:12px;
+     border:1px solid #e2e8f0;cursor:pointer;">
+
+  <h3 style="color:#104681;">🤝 Laporan Dana Santunan</h3>
+
+  <p>Riwayat penerimaan dan penyaluran dana santunan.</p>
+
+  <p style="color:#104681;font-weight:bold;margin-top:12px;">
+    Buka Laporan →
+  </p>
+</div>
+
+    
+<div onclick="bukaLaporanKeuanganTahunanRUKEM()"
+     style="background:white;padding:20px;border-radius:12px;
+            border:1px solid #e2e8f0;cursor:pointer;">
+
+  <h3 style="color:#104681;">📊 Laporan Keuangan Tahunan</h3>
+
+  <p>Ringkasan aktivitas keuangan selama satu tahun.</p>
+
+  <p style="color:#104681;font-weight:bold;margin-top:12px;">
+    Buka Laporan →
+  </p>
+</div>
+  </div>
+</div>
+
+
+<!-- HALAMAN LAPORAN KAS RUKEM -->
+<div id="halamanLaporanKasRUKEM" style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div>
+      <h2 style="color:#104681;">💰 Laporan Kas RUKEM</h2>
+      <p style="color:#64748b;">
+        Ringkasan pemasukan, pengeluaran, dan saldo kas.
+      </p>
+    </div>
+
+    <button type="button" onclick="kembaliDashboardRUKEM()" style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+  </div>
+
+  <div id="isiLaporanKasRUKEM" style="background:white;padding:20px;border-radius:12px;margin-top:20px;">
+    <p>Laporan kas akan ditampilkan di sini.</p>
+  </div>
+</div>
+
+<!-- HALAMAN LAPORAN IURAN ANGGOTA RUKEM -->
+<div id="halamanLaporanIuranAnggotaRUKEM"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <div style="display:flex;justify-content:space-between;
+              align-items:center;gap:12px;flex-wrap:wrap;">
+
+    <div>
+      <h2 style="color:#104681;">👥 Laporan Iuran Anggota</h2>
+      <p style="color:#64748b;">
+        Laporan pembayaran iuran anggota RUKEM Shiratim Mustaqim.
+      </p>
+    </div>
+
+    <button type="button" onclick="bukaLaporanRUKEM()"
+      style="background:#64748b;color:white;border:0;
+      padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+  </div>
+
+  <!-- LAPORAN BULANAN -->
+  <div style="background:white;padding:20px;border-radius:12px;
+              border:1px solid #e2e8f0;margin-top:22px;">
+
+    <h3 style="color:#104681;">📅 Laporan Iuran Bulanan</h3>
+
+    <div style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+                gap:12px;margin-top:15px;">
+
+      <div>
+        <label>Bulan</label>
+        <select id="bulanLaporanIuranRUKEM"
+          style="width:100%;padding:12px;border:1px solid #cbd5e1;
+          border-radius:8px;">
+          <option value="1">Januari</option>
+          <option value="2">Februari</option>
+          <option value="3">Maret</option>
+          <option value="4">April</option>
+          <option value="5">Mei</option>
+          <option value="6">Juni</option>
+          <option value="7">Juli</option>
+          <option value="8">Agustus</option>
+          <option value="9">September</option>
+          <option value="10">Oktober</option>
+          <option value="11">November</option>
+          <option value="12">Desember</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Tahun</label>
+        <input type="number" id="tahunLaporanIuranBulananRUKEM"
+          style="width:100%;padding:12px;border:1px solid #cbd5e1;
+          border-radius:8px;">
+      </div>
+
+    </div>
+
+<button type="button"
+  onclick="muatLaporanIuranBulananRUKEM()"
+  style="background:#104681;color:white;padding:12px 20px;
+  border:0;border-radius:8px;cursor:pointer;margin-top:15px;">
+  Tampilkan Laporan Bulanan
+</button>
+
+    <div id="hasilLaporanIuranBulananRUKEM"
+         style="margin-top:20px;">
+      <p style="color:#64748b;">
+        Laporan bulanan akan ditampilkan di sini.
+      </p>
+    </div>
+  </div>
+
+  <!-- LAPORAN TAHUNAN -->
+  <div style="background:white;padding:20px;border-radius:12px;
+              border:1px solid #e2e8f0;margin-top:22px;">
+
+    <h3 style="color:#104681;">📊 Laporan Iuran Tahunan</h3>
+
+    <label>Pilih Tahun</label>
+    <input type="number" id="tahunLaporanIuranTahunanRUKEM"
+      style="width:100%;max-width:300px;padding:12px;
+      border:1px solid #cbd5e1;border-radius:8px;margin-top:8px;">
+
+<button type="button"
+  onclick="muatLaporanIuranTahunanRUKEM()"
+  style="background:#104681;color:white;padding:12px 20px;
+  border:0;border-radius:8px;cursor:pointer;margin-top:15px;">
+  Tampilkan Laporan Tahunan
+</button>
+
+    <div id="hasilLaporanIuranTahunanRUKEM"
+         style="margin-top:20px;">
+      <p style="color:#64748b;">
+        Laporan tahunan akan ditampilkan di sini.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- HALAMAN LAPORAN TUNGGAKAN IURAN RUKEM -->
+<div id="halamanLaporanTunggakanIuranRUKEM"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <div style="display:flex;justify-content:space-between;
+              align-items:center;gap:12px;flex-wrap:wrap;">
+
+    <div>
+      <h2 style="color:#104681;">📋 Laporan Tunggakan Iuran</h2>
+      <p style="color:#64748b;">
+        Daftar anggota yang belum melunasi iuran RUKEM.
+      </p>
+    </div>
+
+    <button type="button" onclick="bukaLaporanRUKEM()"
+      style="background:#64748b;color:white;border:0;
+      padding:11px 18px;border-radius:8px;cursor:pointer;">
+      Kembali
+    </button>
+  </div>
+
+  <div style="background:white;padding:20px;border-radius:12px;
+              border:1px solid #e2e8f0;margin-top:22px;">
+
+    <h3 style="color:#104681;">Filter Periode Tunggakan</h3>
+
+    <div style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+                gap:12px;margin-top:15px;">
+
+      <div>
+        <label>Bulan</label>
+        <select id="bulanTunggakanRUKEM"
+          style="width:100%;padding:12px;border:1px solid #cbd5e1;
+          border-radius:8px;">
+          <option value="1">Januari</option>
+          <option value="2">Februari</option>
+          <option value="3">Maret</option>
+          <option value="4">April</option>
+          <option value="5">Mei</option>
+          <option value="6">Juni</option>
+          <option value="7">Juli</option>
+          <option value="8">Agustus</option>
+          <option value="9">September</option>
+          <option value="10">Oktober</option>
+          <option value="11">November</option>
+          <option value="12">Desember</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Tahun</label>
+        <input type="number" id="tahunTunggakanRUKEM"
+          style="width:100%;padding:12px;border:1px solid #cbd5e1;
+          border-radius:8px;">
+      </div>
+
+    </div>
+
+    <button type="button"
+      onclick="muatLaporanTunggakanIuranRUKEM()"
+      style="background:#104681;color:white;padding:12px 20px;
+      border:0;border-radius:8px;cursor:pointer;margin-top:15px;">
+      Tampilkan Tunggakan
+    </button>
+
+    <div id="hasilLaporanTunggakanIuranRUKEM"
+         style="margin-top:20px;">
+      <p style="color:#64748b;">Silakan pilih periode laporan.</p>
+    </div>
+
+  </div>
+</div>
+<!-- HALAMAN LAPORAN DANA SANTUNAN RUKEM -->
+<div id="halamanLaporanDanaSantunanRUKEM"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <h2 style="color:#104681;">🤝 Laporan Dana Santunan RUKEM</h2>
+
+  <p style="color:#64748b;">
+    Riwayat penerimaan dan penyaluran dana santunan anggota.
+  </p>
+
+  <div style="background:white;padding:20px;border-radius:12px;
+              border:1px solid #e2e8f0;margin-top:20px;">
+
+    <label>Pilih Bulan</label>
+    <select id="bulanLaporanSantunanRUKEM"
+            style="width:100%;padding:12px;margin:8px 0 15px;">
+      <option value="1">Januari</option>
+      <option value="2">Februari</option>
+      <option value="3">Maret</option>
+      <option value="4">April</option>
+      <option value="5">Mei</option>
+      <option value="6">Juni</option>
+      <option value="7">Juli</option>
+      <option value="8">Agustus</option>
+      <option value="9">September</option>
+      <option value="10">Oktober</option>
+      <option value="11">November</option>
+      <option value="12">Desember</option>
+    </select>
+
+    <label>Tahun</label>
+    <input type="number" id="tahunLaporanSantunanRUKEM"
+           style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <button type="button" onclick="muatLaporanDanaSantunanRUKEM()"
+            style="width:100%;padding:13px;background:#104681;
+                   color:white;border:0;border-radius:8px;cursor:pointer;">
+      Tampilkan Laporan
+    </button>
+  </div>
+
+  <div id="hasilLaporanDanaSantunanRUKEM"
+       style="margin-top:20px;"></div>
+
+  <button type="button" onclick="bukaLaporanRUKEM()"
+          style="margin-top:20px;background:#64748b;color:white;
+                 border:0;padding:12px 20px;border-radius:8px;cursor:pointer;">
+    Kembali
+  </button>
+
+</div>
+
+<!-- HALAMAN LAPORAN KEUANGAN TAHUNAN RUKEM -->
+<div id="halamanLaporanKeuanganTahunanRUKEM"
+     style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
+
+  <h2 style="color:#104681;">📊 Laporan Keuangan Tahunan RUKEM</h2>
+
+  <p style="color:#64748b;">
+    Rekapitulasi pemasukan, pengeluaran, dan saldo kas selama satu tahun.
+  </p>
+
+  <div style="background:white;padding:20px;border-radius:12px;
+              border:1px solid #e2e8f0;margin-top:20px;">
+
+    <label>Pilih Tahun</label>
+
+    <select id="tahunLaporanKeuanganRUKEM"
+            style="width:100%;padding:12px;margin:8px 0 15px;">
+    </select>
+
+    <button type="button"
+            onclick="muatLaporanKeuanganTahunanRUKEM()"
+            style="width:100%;padding:13px;background:#104681;
+                   color:white;border:0;border-radius:8px;cursor:pointer;">
+      Tampilkan Laporan
+    </button>
+
+  </div>
+
+  <div id="hasilLaporanKeuanganTahunanRUKEM"
+       style="margin-top:20px;"></div>
+
+  <button type="button" onclick="bukaLaporanRUKEM()"
+          style="margin-top:20px;background:#64748b;color:white;
+                 border:0;padding:12px 20px;border-radius:8px;cursor:pointer;">
+    Kembali
+  </button>
+
+</div>
+<!-- AKHIR HALAMAN LAPORAN KEUANGAN TAHUNAN RUKEM -->
+
+<!-- HALAMAN MANAJEMEN PENGGUNA RUKEM -->
+<div id="halamanManajemenPenggunaRUKEM"
+     style="display:none;max-width:1100px;margin:20px auto;padding:20px;">
+
+  <h2>👥 Manajemen Pengguna</h2>
+
+  <p style="color:#64748b;">
+    Pengelolaan akun dan hak akses pengguna aplikasi RUKEM Shiratim Mustaqim.
+  </p>
+
+  <div style="background:white;padding:20px;border-radius:10px;
+              box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+  <h3>➕ Tambah Pengguna Baru</h3>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:25px;">
+
+  <div>
+    <label>Nama Lengkap</label>
+    <input type="text" id="namaPenggunaBaru"
+      placeholder="Masukkan nama lengkap"
+      style="width:100%;padding:12px;box-sizing:border-box;">
+  </div>
+
+  <div>
+    <label>Jabatan / Hak Akses</label>
+    <select id="jabatanPenggunaBaru"
+      style="width:100%;padding:12px;box-sizing:border-box;">
+      <option value="">Pilih Jabatan</option>
+      <option value="Admin Utama">Admin Utama</option>
+      <option value="Bendahara">Bendahara</option>
+      <option value="Petugas">Petugas</option>
+      <option value="Viewer">Viewer</option>
+    </select>
+  </div>
+
+  <div>
+    <label>Username</label>
+    <input type="text" id="usernamePenggunaBaru"
+      placeholder="Masukkan username"
+      style="width:100%;padding:12px;box-sizing:border-box;">
+  </div>
+
+  <div>
+    <label>Password</label>
+    <input type="password" id="passwordPenggunaBaru"
+      placeholder="Minimal 8 karakter"
+      style="width:100%;padding:12px;box-sizing:border-box;">
+  </div>
+
+</div>
+
+<button type="button"
+  onclick="simpanPenggunaBaruRUKEM()"
+  style="background:#126b45;color:white;padding:12px 20px;
+         border:0;border-radius:8px;cursor:pointer;margin-bottom:20px;">
+  💾 Simpan Pengguna
+</button>
+
+<hr style="margin:20px 0;">
+    <h3>Daftar Pengguna</h3>
+
+    <button type="button"
+      onclick="muatDaftarPenggunaRUKEM()"
+      style="background:#104681;color:white;padding:12px 18px;
+             border:0;border-radius:8px;cursor:pointer;">
+      🔄 Muat Daftar Pengguna
+    </button>
+
+<div id="formEditPenggunaRUKEM"
+     style="display:none;background:#f1f5f9;padding:20px;
+            border-radius:10px;margin-top:20px;">
+
+  <h3>✏️ Edit Data Pengguna</h3>
+
+  <input type="hidden" id="editIdPenggunaRUKEM">
+
+  <label>Nama Lengkap</label>
+  <input type="text" id="editNamaPenggunaRUKEM"
+    style="width:100%;padding:12px;box-sizing:border-box;margin-bottom:12px;">
+
+  <label>Jabatan / Hak Akses</label>
+  <select id="editJabatanPenggunaRUKEM"
+    style="width:100%;padding:12px;box-sizing:border-box;margin-bottom:12px;">
+    <option value="Admin Utama">Admin Utama</option>
+    <option value="Bendahara">Bendahara</option>
+    <option value="Petugas">Petugas</option>
+    <option value="Viewer">Viewer</option>
+  </select>
+
+  <label>Username</label>
+  <input type="text" id="editUsernamePenggunaRUKEM"
+    style="width:100%;padding:12px;box-sizing:border-box;margin-bottom:12px;">
+
+  <label>Status Akun</label>
+  <select id="editStatusPenggunaRUKEM"
+    style="width:100%;padding:12px;box-sizing:border-box;margin-bottom:15px;">
+    <option value="Aktif">Aktif</option>
+    <option value="Nonaktif">Nonaktif</option>
+  </select>
+
+  <button type="button"
+    onclick="simpanEditPenggunaRUKEM()"
+    style="background:#126b45;color:white;padding:12px 18px;
+           border:0;border-radius:8px;cursor:pointer;">
+    💾 Simpan Perubahan
+  </button>
+
+  <button type="button"
+    onclick="document.getElementById('formEditPenggunaRUKEM').style.display='none'"
+    style="background:#64748b;color:white;padding:12px 18px;
+           border:0;border-radius:8px;cursor:pointer;">
+    Batal
+  </button>
+
+</div>
+
+<!-- FORM RESET PASSWORD PENGGUNA -->
+<div id="formResetPasswordRUKEM"
+     style="display:none;background:#fff1f2;padding:20px;
+            border-radius:10px;margin-top:20px;">
+
+  <h3>🔑 Reset Password Pengguna</h3>
+
+  <input type="hidden" id="resetIdPenggunaRUKEM">
+
+  <p>
+    Pengguna:
+    <strong id="resetNamaPenggunaRUKEM"></strong>
+  </p>
+
+  <label>Password Baru</label>
+  <input type="password"
+    id="resetPasswordBaruRUKEM"
+    placeholder="Minimal 8 karakter"
+    style="width:100%;padding:12px;box-sizing:border-box;
+           margin:10px 0 15px;">
+
+  <button type="button"
+    onclick="simpanResetPasswordRUKEM()"
+    style="background:#b91c1c;color:white;padding:12px 18px;
+           border:0;border-radius:8px;cursor:pointer;">
+    🔑 Simpan Password Baru
+  </button>
+
+  <button type="button"
+    onclick="document.getElementById('formResetPasswordRUKEM').style.display='none'"
+    style="background:#64748b;color:white;padding:12px 18px;
+           border:0;border-radius:8px;cursor:pointer;">
+    Batal
+  </button>
+
+</div>
+
+    <div id="daftarPenggunaRUKEM" style="margin-top:20px;">
+      Daftar pengguna belum dimuat.
+    </div>
+
+  </div>
+
+  <button type="button"
+    onclick="bukaDashboardRUKEM()"
+    style="width:100%;padding:13px;margin-top:20px;
+           background:#64748b;color:white;border:0;
+           border-radius:8px;cursor:pointer;">
+    ← Kembali ke Dashboard
+  </button>
+
+</div>
+
+<!-- HALAMAN RIWAYAT AKTIVITAS RUKEM -->
+<div id="halamanRiwayatAktivitasRUKEM"
+     style="display:none;max-width:1100px;margin:20px auto;padding:20px;">
+
+  <h2>📋 Riwayat Aktivitas</h2>
+
+  <p style="color:#64748b;">
+    Catatan aktivitas pengguna aplikasi RUKEM Shiratim Mustaqim.
+  </p>
+
+  <div style="background:white;padding:20px;border-radius:10px;
+              box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+
+    <button type="button"
+      onclick="muatLogAktivitasRUKEM()"
+      style="background:#104681;color:white;padding:12px 18px;
+             border:0;border-radius:8px;cursor:pointer;">
+      🔄 Muat Riwayat Aktivitas
+    </button>
+
+    <div id="daftarLogAktivitasRUKEM"
+         style="margin-top:20px;overflow-x:auto;">
+      Riwayat aktivitas belum dimuat.
+    </div>
+
+  </div>
+
+  <button type="button"
+    onclick="bukaDashboardRUKEM()"
+    style="width:100%;padding:13px;margin-top:20px;
+           background:#64748b;color:white;border:0;
+           border-radius:8px;cursor:pointer;">
+    ← Kembali ke Dashboard
+  </button>
+
+</div>
+
+<!-- HALAMAN IDENTITAS RUKEM -->
+<div id="halamanIdentitasRUKEM"
+     style="display:none;max-width:1000px;margin:20px auto;padding:20px;">
+
+  <div style="background:white;padding:22px;border-radius:12px;">
+
+    <h2 style="color:#104681;margin-bottom:20px;">
+      🏢 Identitas RUKEM
+    </h2>
+
+    <form id="formIdentitasRUKEM">
+
+      <label>Nama Organisasi</label>
+      <input type="text" id="namaOrganisasiRUKEM"
+        value="RUKUN KEMATIAN SHIRATIM MUSTAQIM (RUKEM)"
+        required
+        style="width:100%;padding:12px;margin:8px 0 15px;">
+
+      <label>Alamat Organisasi</label>
+      <textarea id="alamatOrganisasiRUKEM"
+        rows="3"
+        style="width:100%;padding:12px;margin:8px 0 15px;"></textarea>
+
+      <label>Wilayah / Lingkungan</label>
+      <input type="text" id="wilayahOrganisasiRUKEM"
+        style="width:100%;padding:12px;margin:8px 0 15px;">
+
+      <label>Nama Ketua</label>
+      <input type="text" id="ketuaRUKEM"
+        style="width:100%;padding:12px;margin:8px 0 15px;">
+
+      <label>Nama Sekretaris</label>
+      <input type="text" id="sekretarisRUKEM"
+        style="width:100%;padding:12px;margin:8px 0 15px;">
+
+      <label>Nama Bendahara</label>
+      <input type="text" id="bendaharaRUKEM"
+        style="width:100%;padding:12px;margin:8px 0 20px;">
+
+      <button type="submit"
+        style="width:100%;padding:13px;background:#104681;color:white;border:0;border-radius:8px;">
+        Simpan Identitas
+      </button>
+
+    </form>
+
+    <button type="button" onclick="bukaPengaturanRUKEM()"
+      style="margin-top:15px;padding:11px 18px;background:#64748b;color:white;border:0;border-radius:7px;">
+      ← Kembali ke Pengaturan
+    </button>
+
+  </div>
+</div>
+<!-- AKHIR HALAMAN IDENTITAS RUKEM -->
+
+<!-- HALAMAN PENGATURAN IURAN RUKEM -->
+<div id="halamanPengaturanIuranRUKEM"
+     style="display:none;max-width:1000px;margin:20px auto;padding:20px;">
+
+  <div style="background:white;padding:22px;border-radius:12px;">
+
+    <h2 style="color:#104681;margin-bottom:20px;">
+      💳 Pengaturan Iuran RUKEM
+    </h2>
+
+    <form id="formPengaturanIuranRUKEM">
+
+      <label>Nominal Iuran Bulanan per KK (Rp)</label>
+
+      <input type="number"
+        id="nominalIuranBulananRUKEM"
+        min="0"
+        step="1000"
+        value="10000"
+        required
+        style="width:100%;padding:12px;margin:8px 0 20px;">
+
+      <button type="submit"
+        style="width:100%;padding:13px;background:#104681;color:white;border:0;border-radius:8px;">
+        Simpan Pengaturan Iuran
+      </button>
+
+    </form>
+
+    <button type="button"
+      onclick="bukaPengaturanRUKEM()"
+      style="margin-top:15px;padding:11px 18px;background:#64748b;color:white;border:0;border-radius:7px;">
+      ← Kembali ke Pengaturan
+    </button>
+
+  </div>
+</div>
+<!-- AKHIR HALAMAN PENGATURAN IURAN RUKEM -->
+
+
+<!-- HALAMAN PENGATURAN RUKEM -->
+<div id="halamanPengaturanRUKEM"
+     style="display:none;max-width:1000px;margin:20px auto;padding:20px;">
+
+  <div style="background:white;padding:22px;border-radius:12px;">
+
+    <h2 style="color:#104681;margin-bottom:8px;">
+      ⚙️ Pengaturan RUKEM
+    </h2>
+
+    <p style="color:#64748b;margin-bottom:22px;">
+      Pengaturan identitas organisasi dan ketentuan iuran RUKEM.
+    </p>
+
+    <div style="border:1px solid #e2e8f0;padding:18px;border-radius:10px;margin-bottom:18px;">
+      <h3 style="color:#104681;margin-bottom:10px;">
+        🏢 Identitas RUKEM
+      </h3>
+      <p style="color:#64748b;font-size:14px;">
+        Mengatur nama organisasi, alamat, dan wilayah RUKEM.
+      </p>
+      <button type="button" onclick="bukaIdentitasRUKEM()"
+        style="margin-top:12px;padding:10px 16px;background:#104681;color:white;border:0;border-radius:7px;cursor:pointer;">
+        Atur Identitas
+      </button>
+    </div>
+
+    <div style="border:1px solid #e2e8f0;padding:18px;border-radius:10px;margin-bottom:18px;">
+      <h3 style="color:#104681;margin-bottom:10px;">
+        💳 Pengaturan Iuran
+      </h3>
+      <p style="color:#64748b;font-size:14px;">
+        Mengatur nominal iuran bulanan setiap kepala keluarga.
+      </p>
+      <button type="button" onclick="bukaPengaturanIuranRUKEM()"
+        style="margin-top:12px;padding:10px 16px;background:#104681;color:white;border:0;border-radius:7px;cursor:pointer;">
+        Atur Iuran
+      </button>
+    </div>
+
+    <button type="button" onclick="bukaDashboardRUKEM()"
+      style="padding:11px 18px;background:#64748b;color:white;border:0;border-radius:7px;cursor:pointer;">
+      ← Kembali ke Dashboard
+    </button>
+
+  </div>
+</div>
+<!-- AKHIR HALAMAN PENGATURAN RUKEM -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>
+
+
+
+
