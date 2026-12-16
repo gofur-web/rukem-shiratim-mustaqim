@@ -134,7 +134,13 @@
     }
   </style>
 </head>
+  </style>
 
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+</head>
 <body>
 
   <div class="login-wrapper">
@@ -6528,6 +6534,24 @@ function cetakPDFLaporanKasRUKEM() {
 <!-- AKHIR HALAMAN PENGATURAN RUKEM -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+
+<!-- AKTIFKAN SERVICE WORKER PWA RUKEM -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js')
+      .then(function(registration) {
+        console.log('Service Worker RUKEM aktif:', registration.scope);
+      })
+      .catch(function(error) {
+        console.error('Service Worker gagal:', error);
+      });
+  });
+}
+</script>
+
+</body>
+</html>
 </body>
 </html>
 
