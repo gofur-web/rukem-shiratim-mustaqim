@@ -3130,7 +3130,7 @@ async function simpanPembayaranIuranRUKEM(event) {
       throw new Error(hasil.error || 'Gagal menyimpan pembayaran.');
     }
 
-    alert('Pembayaran iuran berhasil disimpan.');
+    tampilkanKwitansiIuranRUKEM(hasil, dataPembayaran);
 
     document.getElementById('formPembayaranIuran').reset();
 
@@ -6822,6 +6822,162 @@ if ('serviceWorker' in navigator) {
       });
   });
 }
+
+function tampilkanKwitansiIuranRUKEM(hasil, data) {
+  const anggotaSelect = document.getElementById('anggotaPembayaran');
+  const namaAnggota = anggotaSelect.options[
+    anggotaSelect.selectedIndex
+  ].text;
+
+  const namaBulan = [
+    'Januari', 'Februari', 'Maret', 'April',
+    'Mei', 'Juni', 'Juli', 'Agustus',
+    'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  const jumlahBulan = Number(data.jumlahBulan || 1);
+  const periode = [];
+
+  for (let i = 0; i < jumlahBulan; i++) {
+    const tanggal = new Date(
+      Number(data.tahun),
+      Number(data.bulan) - 1 + i,
+      1
+    );
+
+    periode.push(
+      namaBulan[tanggal.getMonth()] + ' ' +
+      tanggal.getFullYear()
+    );
+  }
+
+  const formatRupiah = function(nilai) {
+    return 'Rp ' + Number(nilai).toLocaleString('id-ID');
+  };
+
+  const tanggalCetak = new Date(data.tanggalBayar)
+    .toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric'
+    });
+
+  const jendela = window.open('', '_blank');
+
+  if (!jendela) {
+    alert('Izinkan pop-up browser untuk menampilkan kwitansi.');
+    return;
+  }
+
+  jendela.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <title>Kwitansi ${hasil.nomorKwitansi}</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 25px;
+          color: #17324d;
+        }
+        .kwitansi {
+          max-width: 700px;
+          margin: auto;
+          border: 2px solid #104681;
+          padding: 25px;
+          border-radius: 10px;
+        }
+        .header {
+          text-align: center;
+          border-bottom: 2px solid #104681;
+          padding-bottom: 15px;
+        }
+        .header img {
+          width: 65px;
+          height: 65px;
+          object-fit: contain;
+        }
+        h2 { color: #104681; margin: 5px; }
+        .nomor {
+          text-align: center;
+          font-size: 20px;
+          font-weight: bold;
+          margin: 20px 0;
+        }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        td {
+          padding: 9px 5px;
+          vertical-align: top;
+        }
+        .total {
+          margin-top: 20px;
+          padding: 15px;
+          background: #eaf4ff;
+          font-size: 20px;
+          font-weight: bold;
+          text-align: right;
+        }
+        .ttd {
+          text-align: right;
+          margin-top: 45px;
+        }
+        button {
+          padding: 12px 20px;
+          background: #104681;
+          color: white;
+          border: 0;
+          border-radius: 6px;
+          cursor: pointer;
+        }
+        @media print {
+          button { display: none; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="kwitansi">
+        <div class="header">
+          <img src="https://rukem-shiratim-mustaqim.vercel.app/logo-rukem.png">
+          <h2>RUKEM SHIRATIM MUSTAQIM</h2>
+          <p>BUKTI PEMBAYARAN IURAN ANGGOTA</p>
+        </div>
+
+        <div class="nomor">
+          ${hasil.nomorKwitansi}
+        </div>
+
+        <table>
+          <tr><td>Nama Anggota</td><td>: ${namaAnggota}</td></tr>
+          <tr><td>Tanggal Pembayaran</td><td>: ${tanggalCetak}</td></tr>
+          <tr><td>Periode Iuran</td><td>: ${hasil.periodeKwitansi || periode.join(', ')}</td></tr>
+          <tr><td>Metode Pembayaran</td><td>: ${data.metodePembayaran}</td></tr>
+          <tr><td>Petugas Penerima</td><td>: ${(JSON.parse(localStorage.getItem('penggunaRUKEM') || '{}').nama || '-')}</td></tr>
+        </table>
+
+        <div class="total">
+          Total Pembayaran: ${formatRupiah(data.jumlah)}
+        </div>
+
+        <div class="ttd">
+          Petugas Penerima,<br><br><br>
+          <strong>${JSON.parse(localStorage.getItem('penggunaRUKEM') || '{}').nama || '-'}</strong>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin:20px;">
+        <button onclick="window.print()">Cetak / Simpan PDF</button>
+      </div>
+    </body>
+    </html>
+  `);
+
+  jendela.document.close();
+}
+
 </script>
 
 </body>
