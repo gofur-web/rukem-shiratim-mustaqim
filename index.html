@@ -3012,14 +3012,45 @@ async function muatRiwayatPembayaranRUKEM() {
       'Juli', 'Agustus', 'September',
       'Oktober', 'November', 'Desember'
     ];
+    const formatTanggalRiwayat = function(nilai) {
+  if (!nilai) return '-';
 
+  const tanggal = String(nilai).substring(0, 10);
+
+  const bagian = tanggal.split(/[\/-]/);
+
+  if (bagian.length !== 3) return tanggal;
+
+  let tahun, bulan, hari;
+
+  if (bagian[0].length === 4) {
+    tahun = bagian[0];
+    bulan = bagian[1];
+    hari = bagian[2];
+  } else {
+    bulan = bagian[0];
+    hari = bagian[1];
+    tahun = bagian[2];
+  }
+
+  const namaBulanTanggal = [
+    '', 'Januari', 'Februari', 'Maret',
+    'April', 'Mei', 'Juni', 'Juli',
+    'Agustus', 'September', 'Oktober',
+    'November', 'Desember'
+  ];
+
+  return Number(hari) + ' ' +
+    (namaBulanTanggal[Number(bulan)] || bulan) +
+    ' ' + tahun;
+};
     tabel.innerHTML = hasil.data.map((item, index) => {
       const nomorBulan = Number(item.Bulan);
 
       return `
         <tr style="border-bottom:1px solid #e2e8f0;">
           <td style="padding:12px;text-align:center;">${index + 1}</td>
-          <td style="padding:12px;">${item.Tanggal_Bayar || '-'}</td>
+          <td style="padding:12px;">${formatTanggalRiwayat(item.Tanggal_Bayar)}</td>
           <td style="padding:12px;">${item.Nama_Anggota || '-'}</td>
           <td style="padding:12px;">${namaBulan[nomorBulan] || item.Bulan || '-'}</td>
           <td style="padding:12px;text-align:center;">${item.Tahun || '-'}</td>
