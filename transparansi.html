@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#104681">
+
+  <title>Transparansi Keuangan RUKEM Shiratim Mustaqim</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #263445;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    .header {
+      background: #104681;
+      color: white;
+      padding: 28px 20px;
+      text-align: center;
+      border-radius: 12px;
+    }
+
+    .header h1 {
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+
+    .header p {
+      margin: 5px 0;
+      line-height: 1.5;
+    }
+
+    .info {
+      margin-top: 20px;
+      padding: 16px;
+      background: white;
+      border-radius: 10px;
+      line-height: 1.6;
+    }
+
+    .judul-bagian {
+      margin-top: 28px;
+      color: #104681;
+    }
+
+    .kartu-ringkasan {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .kartu {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      border-left: 5px solid #104681;
+    }
+
+    .kartu h3 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .nilai {
+      font-size: 23px;
+      font-weight: bold;
+      color: #104681;
+    }
+
+    .status {
+      margin-top: 20px;
+      padding: 14px;
+      background: #e0f2fe;
+      color: #075985;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 35px;
+      padding: 20px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 12px;
+      }
+
+      .header h1 {
+        font-size: 20px;
+      }
+
+      .nilai {
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header class="header">
+      <h1>RUKEM SHIRATIM MUSTAQIM</h1>
+      <p>Rukun Kematian Shiratim Mustaqim</p>
+      <p>TRANSPARAN · AKUNTABEL · AMANAH</p>
+    </header>
+
+    <section class="info">
+      <strong>HALAMAN TRANSPARANSI KEUANGAN</strong>
+      <p>
+        Halaman ini disediakan untuk memberikan informasi
+        mengenai pengelolaan iuran anggota, kas organisasi,
+        tunggakan iuran, dan dana santunan RUKEM Shiratim Mustaqim.
+      </p>
+      <p>
+        Informasi pada halaman ini bersifat baca saja dan dapat
+        diakses oleh anggota tanpa login.
+      </p>
+    </section>
+
+    <h2 class="judul-bagian">Ringkasan Keuangan</h2>
+
+    <section class="kartu-ringkasan">
+      <div class="kartu">
+        <h3>Saldo Kas</h3>
+        <div class="nilai" id="saldoPublik">Memuat...</div>
+      </div>
+
+      <div class="kartu">
+        <h3>Total Pemasukan</h3>
+        <div class="nilai" id="pemasukanPublik">Memuat...</div>
+      </div>
+
+      <div class="kartu">
+        <h3>Total Pengeluaran</h3>
+        <div class="nilai" id="pengeluaranPublik">Memuat...</div>
+      </div>
+
+      <div class="kartu">
+        <h3>Total Dana Santunan Diserahkan</h3>
+        <div class="nilai" id="saldoSantunanPublik">Memuat...</div>
+      </div>
+    </section>
+
+    <div class="status" id="statusTransparansi">
+      Menyiapkan informasi transparansi...
+    </div>
+
+    <footer>
+      © 2026 RUKEM Shiratim Mustaqim. Hak Cipta Dilindungi.
+      <br>
+      Dikembangkan oleh <strong>Abdul Gofur</strong>.
+    </footer>
+
+  </div>
+
+<script>
+const URL_BACKEND_TRANSPARANSI =
+  'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+</script>
+
+<script>
+function formatRupiahPublik(nilai) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0
+  }).format(Number(nilai || 0));
+}
+
+async function muatTransparansiPublik() {
+  const status = document.getElementById('statusTransparansi');
+
+  try {
+    status.textContent = 'Memuat data keuangan...';
+
+    const response = await fetch(URL_BACKEND_TRANSPARANSI, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'getDataTransparansiPublikRUKEM'
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil data.');
+    }
+
+    document.getElementById('saldoPublik').textContent =
+      formatRupiahPublik(hasil.kas.saldo);
+
+    document.getElementById('pemasukanPublik').textContent =
+      formatRupiahPublik(hasil.kas.totalPemasukan);
+
+    document.getElementById('pengeluaranPublik').textContent =
+      formatRupiahPublik(hasil.kas.totalPengeluaran);
+
+    document.getElementById('saldoSantunanPublik').textContent =
+      formatRupiahPublik(hasil.santunan.totalDanaDiserahkan);
+
+    document.querySelector('.header h1').textContent =
+      hasil.identitas.namaOrganisasi;
+
+    status.textContent =
+      'Data transparansi berhasil dimuat.';
+
+  } catch (error) {
+    console.error(error);
+    status.textContent =
+      'Data belum dapat dimuat: ' + error.message;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  muatTransparansiPublik();
+});
+</script>
+
+</body>
+</html>
