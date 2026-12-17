@@ -164,6 +164,43 @@
     </section>
 
     <div class="status" id="statusTransparansi">
+        <!-- DAFTAR TUNGGAKAN IURAN ANGGOTA -->
+<h2 class="judul-bagian">Informasi Tunggakan Iuran Anggota</h2>
+
+<section class="info" style="overflow-x:auto;">
+
+  <p>
+    Berikut adalah informasi anggota aktif yang masih memiliki
+    tunggakan iuran RUKEM.
+  </p>
+
+  <div style="margin:15px 0;font-weight:bold;color:#b91c1c;">
+    Total Tunggakan:
+    <span id="totalTunggakanPublik">Memuat...</span>
+  </div>
+
+  <table style="width:100%;border-collapse:collapse;min-width:500px;">
+
+    <thead>
+      <tr style="background:#104681;color:white;">
+        <th style="padding:12px;border:1px solid #ddd;">No.</th>
+        <th style="padding:12px;border:1px solid #ddd;">Nama Anggota</th>
+        <th style="padding:12px;border:1px solid #ddd;">Jumlah Bulan</th>
+        <th style="padding:12px;border:1px solid #ddd;">Total Tunggakan</th>
+      </tr>
+    </thead>
+
+    <tbody id="daftarTunggakanPublik">
+      <tr>
+        <td colspan="4" style="padding:15px;text-align:center;">
+          Memuat data tunggakan...
+        </td>
+      </tr>
+    </tbody>
+
+  </table>
+
+</section>
       Menyiapkan informasi transparansi...
     </div>
 
@@ -222,7 +259,45 @@ async function muatTransparansiPublik() {
 
     document.querySelector('.header h1').textContent =
       hasil.identitas.namaOrganisasi;
+    // Tampilkan total tunggakan
+document.getElementById('totalTunggakanPublik').textContent =
+  formatRupiahPublik(hasil.iuran.totalTunggakan);
 
+// Tampilkan daftar tunggakan anggota
+const tbodyTunggakan = document.getElementById('daftarTunggakanPublik');
+
+if (hasil.iuran.dataTunggakan.length === 0) {
+
+  tbodyTunggakan.innerHTML = `
+    <tr>
+      <td colspan="4" style="padding:15px;text-align:center;">
+        Tidak ada tunggakan iuran.
+      </td>
+    </tr>
+  `;
+
+} else {
+
+  tbodyTunggakan.innerHTML = hasil.iuran.dataTunggakan.map(function(item, index) {
+    return `
+      <tr>
+        <td style="padding:10px;border:1px solid #ddd;text-align:center;">
+          ${index + 1}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;">
+          ${item.nama}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;text-align:center;">
+          ${item.jumlahTunggakan} bulan
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;text-align:right;">
+          ${formatRupiahPublik(item.totalTunggakan)}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+}
     status.textContent =
       'Data transparansi berhasil dimuat.';
 
