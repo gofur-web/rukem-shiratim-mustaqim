@@ -439,7 +439,20 @@ document.getElementById('namaPenggunaDashboard').textContent =
 
   </main>
 </div>
+<!-- HALAMAN KARTU ANGGOTA RUKEM -->
+<div id="halamanKartuAnggotaRUKEM"
+     style="display:none;max-width:900px;margin:25px auto;padding:20px;">
 
+  <button type="button"
+    onclick="kembaliDataAnggotaDariKartuRUKEM()"
+    style="background:#64748b;color:white;padding:11px 18px;border:0;border-radius:8px;cursor:pointer;margin-bottom:20px;">
+    ← Kembali ke Data Anggota
+  </button>
+
+  <div id="isiKartuAnggotaRUKEM"></div>
+
+</div>
+<!-- AKHIR HALAMAN KARTU ANGGOTA RUKEM -->
 <!-- HALAMAN REKAPITULASI IURAN -->
 <div id="halamanRekapitulasiIuran"
      style="display:none;max-width:1200px;margin:25px auto;padding:22px;">
@@ -1166,6 +1179,11 @@ document.getElementById('namaPenggunaDashboard').textContent =
   onclick="tampilkanFormTambahAnggotaRUKEM()"
   style="background:#104681;color:white;padding:11px 18px;border:0;border-radius:8px;margin-top:12px;cursor:pointer;">
   + Tambah Anggota
+</button>
+<button type="button"
+  onclick="prosesLengkapiNomorAnggotaRUKEM()"
+  style="background:#0f766e;color:white;padding:11px 18px;border:0;border-radius:8px;margin-top:12px;margin-left:8px;cursor:pointer;">
+  Lengkapi Nomor Anggota
 </button>
 <div id="formTambahAnggota"
   style="display:none;background:#f8fafc;padding:20px;border-radius:12px;margin-top:15px;">
@@ -3179,6 +3197,13 @@ tabel.innerHTML = hasil.data.map((anggota, index) => `
     <td style="padding:12px;">${anggota.Status_Keanggotaan || '-'}</td>
    <td style="padding:12px;text-align:center;">
   <button type="button"
+    
+    onclick="bukaKartuAnggotaRUKEM(daftarAnggotaRUKEM[${index}])"
+    style="background:#104681;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:3px;">
+    🪪 Kartu Anggota
+  </button>
+
+  <button type="button"
     onclick="bukaEditAnggotaRUKEM(daftarAnggotaRUKEM[${index}])"
     style="background:#2563eb;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:3px;">
     Edit
@@ -3258,6 +3283,236 @@ async function hapusAnggotaRUKEM(idAnggota, namaAnggota) {
     alert(error.message);
   }
 }
+async function prosesLengkapiNomorAnggotaRUKEM() {
+  if (!confirm('Lengkapi nomor anggota yang masih kosong sekarang?')) {
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'lengkapiNomorAnggotaRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal melengkapi nomor anggota.');
+    }
+
+    alert(hasil.pesan);
+    await muatDataAnggotaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+function bukaKartuAnggotaRUKEM(anggota) {
+  document.getElementById('halamanDataAnggota').style.display = 'none';
+  document.getElementById('halamanKartuAnggotaRUKEM').style.display = 'block';
+
+  muatIsiKartuAnggotaRUKEM(anggota);
+}
+
+
+function kembaliDataAnggotaDariKartuRUKEM() {
+  document.getElementById('halamanKartuAnggotaRUKEM').style.display = 'none';
+  document.getElementById('halamanDataAnggota').style.display = 'block';
+}
+
+function formatTanggalKartuRUKEM(nilai) {
+  if (!nilai) return '-';
+
+  const tanggal = String(nilai).substring(0, 10);
+  const bagian = tanggal.split('-');
+
+  if (bagian.length !== 3) return nilai;
+
+  return bagian[2] + '-' + bagian[1] + '-' + bagian[0];
+}
+
+async function muatIsiKartuAnggotaRUKEM(anggota) {
+  const area = document.getElementById('isiKartuAnggotaRUKEM');
+
+  area.innerHTML = '<p style="text-align:center;">Memuat kartu anggota...</p>';
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getTanggunganAnggotaRUKEM',
+        idAnggota: anggota.ID_Anggota,
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat tanggungan anggota.');
+    }
+
+    const tanggungan = hasil.data || [];
+
+    area.innerHTML = `
+      <style>
+        .rukem-kartu {
+          width: 85.6mm;
+          height: 54mm;
+          box-sizing: border-box;
+          padding: 5mm;
+          border: 1px solid #104681;
+          border-radius: 3mm;
+          background: #f0f5fa;
+          color: #17324d;
+          overflow: hidden;
+          font-family: Arial, sans-serif;
+          margin: 12px auto;
+          position: relative;
+        }
+
+        .rukem-kartu h3 {
+          margin: 0;
+          color: #104681;
+          font-size: 11pt;
+        }
+
+        .rukem-kartu small {
+          font-size: 6.5pt;
+        }
+
+        .rukem-kartu .nomor {
+          font-size: 15pt;
+          font-weight: bold;
+          color: #104681;
+          margin: 5px 0;
+        }
+
+        .rukem-kartu .baris {
+          font-size: 7.5pt;
+          margin: 3px 0;
+          overflow-wrap: anywhere;
+        }
+
+        .rukem-belakang {
+          background: #f8fafc;
+        }
+
+        .rukem-daftar {
+          font-size: 7pt;
+          margin-top: 3px;
+          border-bottom: 1px solid #cbd5e1;
+          padding-bottom: 3px;
+        }
+
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 10mm;
+          }
+
+          body * {
+            visibility: hidden !important;
+          }
+
+          #isiKartuAnggotaRUKEM,
+          #isiKartuAnggotaRUKEM * {
+            visibility: visible !important;
+          }
+
+          #isiKartuAnggotaRUKEM {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+
+          .rukem-kartu {
+            margin: 0 auto 5mm;
+            box-shadow: none;
+            break-inside: avoid;
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+          }
+
+          .rukem-tombol-cetak {
+            display: none !important;
+          }
+        }
+      </style>
+
+      <!-- SISI DEPAN -->
+      <div class="rukem-kartu">
+        <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #104681;padding-bottom:5px;">
+          <img src="/logo-rukem.png"
+            style="width:38px;height:38px;object-fit:contain;"
+            alt="Logo RUKEM">
+
+          <div>
+            <h3>RUKEM SHIRATIM MUSTAQIM</h3>
+            <small>KARTU TANDA ANGGOTA</small>
+          </div>
+        </div>
+
+        <div style="margin-top:5px;">
+          <small>NOMOR ANGGOTA</small>
+          <div class="nomor">${anggota.Nomor_Anggota || '-'}</div>
+
+          <div class="baris"><strong>Nama:</strong> ${anggota.Nama_Lengkap || '-'}</div>
+          <div class="baris"><strong>No. KK:</strong> ${anggota.No_KK || '-'}</div>
+          <div class="baris"><strong>Alamat:</strong> ${anggota.Alamat || '-'}</div>
+          <div class="baris"><strong>Bergabung:</strong> ${formatTanggalKartuRUKEM(anggota.Tanggal_Bergabung)}</div>
+          <div class="baris"><strong>Status:</strong> ${anggota.Status_Keanggotaan || '-'}</div>
+        </div>
+      </div>
+
+      <!-- SISI BELAKANG -->
+      <div class="rukem-kartu rukem-belakang">
+        <div style="text-align:center;border-bottom:1px solid #104681;padding-bottom:5px;">
+          <h3>DATA TANGGUNGAN KELUARGA</h3>
+          <small>${anggota.Nomor_Anggota || '-'}</small>
+        </div>
+
+        <div style="margin-top:5px;">
+          ${
+            tanggungan.length
+              ? tanggungan.map((item, index) => `
+                <div class="rukem-daftar">
+                  <strong>${index + 1}. ${item.Nama_Tanggungan || '-'}</strong><br>
+                  Hubungan: ${item.Hubungan_Keluarga || '-'} |
+                  ${item.Jenis_Kelamin || '-'}<br>
+                  Lahir: ${formatTanggalKartuRUKEM(item.Tanggal_Lahir)} |
+                  Status: ${item.Status_Tanggungan || '-'}
+                </div>
+              `).join('')
+              : '<small>Belum ada data tanggungan keluarga.</small>'
+          }
+        </div>
+      </div>
+
+      <div class="rukem-tombol-cetak" style="text-align:center;margin:20px;">
+        <button type="button" onclick="window.print()"
+          style="background:#104681;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;">
+          Cetak / Simpan PDF
+        </button>
+      </div>
+    `;
+
+  } catch (error) {
+    area.innerHTML = '<p style="color:red;text-align:center;">' +
+      error.message + '</p>';
+  }
+}
+
 function bukaTanggunganAnggotaRUKEM(idAnggota, namaAnggota) {
 
   document.getElementById('halamanDataAnggota').style.display = 'none';
