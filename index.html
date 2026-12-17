@@ -463,11 +463,9 @@ document.getElementById('namaPenggunaDashboard').textContent =
     Rekap pembayaran dan tunggakan iuran anggota berdasarkan periode.
   </p>
 
-  <button type="button"
-    onclick="kembaliDashboardRUKEM()"
-    style="background:#64748b;color:white;border:0;padding:11px 18px;border-radius:8px;cursor:pointer;">
-    ← Kembali ke Dashboard
-  </button>
+  
+  
+
 
   <div style="margin-top:20px;">
     <label>Pilih Bulan</label>
@@ -1322,7 +1320,10 @@ function tampilkanFormTambahAnggotaRUKEM() {
   document.getElementById('formTambahAnggota').style.display = 'block';
 }   
 function bukaDataAnggotaRUKEM() {
-  document.getElementById('halamanDashboard').style.display = 'none';
+  // Sembunyikan seluruh halaman aplikasi
+document.querySelectorAll('[id^="halaman"]').forEach(function(halaman) {
+  halaman.style.display = 'none';
+});
   document.getElementById('halamanDataAnggota').style.display = 'block';
 
   muatDataAnggotaRUKEM();
@@ -6491,7 +6492,6 @@ function cetakPDFLaporanKasRUKEM() {
       style="width:100%;padding:12px;box-sizing:border-box;">
   </div>
 
-</div>
 
 <button type="button"
   onclick="simpanPenggunaBaruRUKEM()"
