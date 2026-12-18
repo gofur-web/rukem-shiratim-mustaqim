@@ -4325,8 +4325,64 @@ async function muatDataSantunanRUKEM() {
       `;
       return;
     }
-    
-async function muatDaftarPengajuanSantunanRUKEM() {
+ 
+   
+
+    function formatTanggalSantunan(nilai) {
+      if (!nilai) return '-';
+
+      const tanggal = new Date(nilai);
+
+      if (isNaN(tanggal.getTime())) return '-';
+
+      return tanggal.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'Asia/Jakarta'
+      });
+    }
+
+    function amanSantunan(nilai) {
+      return String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
+        return {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[huruf];
+      });
+    }
+
+    tabel.innerHTML = hasil.data.map(function(item, index) {
+      return `
+        <tr>
+          <td style="padding:12px;">${index + 1}</td>
+          <td style="padding:12px;">${amanSantunan(item.Nama_Anggota)}</td>
+          <td style="padding:12px;">${formatTanggalSantunan(item.Tanggal_Meninggal)}</td>
+          <td style="padding:12px;">${amanSantunan(item.Nama_Penerima)}</td>
+          <td style="padding:12px;">${amanSantunan(item.Hubungan_Penerima)}</td>
+          <td style="padding:12px;">${formatTanggalSantunan(item.Tanggal_Penyerahan)}</td>
+          <td style="padding:12px;">Rp ${Number(item.Jumlah_Santunan || 0).toLocaleString('id-ID')}</td>
+          <td style="padding:12px;">${amanSantunan(item.Status)}</td>
+        </tr>
+      `;
+    }).join('');
+
+  } catch (error) {
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="8" style="padding:15px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+
+    console.error('Gagal memuat santunan:', error);
+  }
+}
+ async function muatDaftarPengajuanSantunanRUKEM() {
 
   const tabel = document.getElementById('daftarPengajuanSantunan');
   const token = localStorage.getItem('tokenRUKEM');
@@ -4589,61 +4645,6 @@ async function prosesPenyerahanSantunanRUKEM(idPengajuan) {
   }
 }
 
-
-    function formatTanggalSantunan(nilai) {
-      if (!nilai) return '-';
-
-      const tanggal = new Date(nilai);
-
-      if (isNaN(tanggal.getTime())) return '-';
-
-      return tanggal.toLocaleDateString('id-ID', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'Asia/Jakarta'
-      });
-    }
-
-    function amanSantunan(nilai) {
-      return String(nilai ?? '').replace(/[&<>"']/g, function(huruf) {
-        return {
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;'
-        }[huruf];
-      });
-    }
-
-    tabel.innerHTML = hasil.data.map(function(item, index) {
-      return `
-        <tr>
-          <td style="padding:12px;">${index + 1}</td>
-          <td style="padding:12px;">${amanSantunan(item.Nama_Anggota)}</td>
-          <td style="padding:12px;">${formatTanggalSantunan(item.Tanggal_Meninggal)}</td>
-          <td style="padding:12px;">${amanSantunan(item.Nama_Penerima)}</td>
-          <td style="padding:12px;">${amanSantunan(item.Hubungan_Penerima)}</td>
-          <td style="padding:12px;">${formatTanggalSantunan(item.Tanggal_Penyerahan)}</td>
-          <td style="padding:12px;">Rp ${Number(item.Jumlah_Santunan || 0).toLocaleString('id-ID')}</td>
-          <td style="padding:12px;">${amanSantunan(item.Status)}</td>
-        </tr>
-      `;
-    }).join('');
-
-  } catch (error) {
-    tabel.innerHTML = `
-      <tr>
-        <td colspan="8" style="padding:15px;text-align:center;color:red;">
-          ${error.message}
-        </td>
-      </tr>
-    `;
-
-    console.error('Gagal memuat santunan:', error);
-  }
-}
 
 async function simpanFormSantunanRUKEM(event) {
   event.preventDefault();
