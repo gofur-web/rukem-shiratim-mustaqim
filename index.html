@@ -1091,6 +1091,7 @@ document.getElementById('namaPenggunaDashboard').textContent =
     <h3 style="color:#104681;">Formulir Penyerahan Santunan</h3>
 
     
+
 <form id="formSantunanRUKEM"
       onsubmit="simpanFormSantunanRUKEM(event); return false;">
 
@@ -1104,32 +1105,6 @@ document.getElementById('namaPenggunaDashboard').textContent =
   <input type="date" id="tanggalMeninggalSantunan" required
     style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
 
-  <label>Nama Penerima Santunan</label>
-  <input type="text" id="namaPenerimaSantunan" required
-    placeholder="Masukkan nama penerima"
-    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
-
-  <label>Hubungan dengan Anggota</label>
-  <select id="hubunganPenerimaSantunan" required
-    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
-    <option value="">-- Pilih Hubungan --</option>
-    <option value="Suami">Suami</option>
-    <option value="Istri">Istri</option>
-    <option value="Anak">Anak</option>
-    <option value="Orang Tua">Orang Tua</option>
-    <option value="Saudara">Saudara</option>
-    <option value="Ahli Waris Lainnya">Ahli Waris Lainnya</option>
-  </select>
-
-  <label>Nomor WhatsApp Penerima</label>
-  <input type="tel" id="noWAPenerimaSantunan" required
-    placeholder="Contoh: 081234567890"
-    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
-
-  <label>Tanggal Penyerahan Santunan</label>
-  <input type="date" id="tanggalPenyerahanSantunan" required
-    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
-
   <label>Jumlah Santunan</label>
   <input type="text" value="Rp 2.500.000" readonly
     style="width:100%;padding:12px;margin:8px 0 15px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;">
@@ -1141,7 +1116,7 @@ document.getElementById('namaPenggunaDashboard').textContent =
 
   <button type="submit"
     style="background:#104681;color:white;padding:12px 22px;border:0;border-radius:8px;cursor:pointer;">
-    Simpan Penyerahan Santunan
+    Ajukan Santunan
   </button>
 
 </form>
@@ -1173,6 +1148,37 @@ document.getElementById('namaPenggunaDashboard').textContent =
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <div style="background:white;padding:20px;border-radius:12px;margin-top:20px;">
+
+    <h3 style="color:#104681;">📑 Daftar Pengajuan Santunan</h3>
+
+    <p style="color:#64748b;margin:8px 0 15px;">
+      Daftar pengajuan santunan yang perlu diverifikasi dan diproses.
+    </p>
+
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#eff6ff;">
+            <th style="padding:10px;border:1px solid #cbd5e1;">Nama Anggota</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;">Tanggal Meninggal</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;">Pemohon</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;">Status</th>
+            <th style="padding:10px;border:1px solid #cbd5e1;">Tindakan</th>
+          </tr>
+        </thead>
+        <tbody id="daftarPengajuanSantunan">
+          <tr>
+            <td colspan="5" style="padding:12px;text-align:center;">
+              Belum ada data pengajuan santunan.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
   </div>
 
 </div>
@@ -3850,6 +3856,7 @@ function bukaDanaSantunanRUKEM() {
 
   muatDataSantunanRUKEM();
   muatPilihanAnggotaSantunanRUKEM();
+  muatDaftarPengajuanSantunanRUKEM();
 
 }
 
@@ -4319,6 +4326,269 @@ async function muatDataSantunanRUKEM() {
       return;
     }
     
+async function muatDaftarPengajuanSantunanRUKEM() {
+
+  const tabel = document.getElementById('daftarPengajuanSantunan');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  tabel.innerHTML = `
+    <tr>
+      <td colspan="5" style="padding:12px;text-align:center;">
+        Memuat data pengajuan...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarPengajuanSantunanRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat pengajuan santunan.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      tabel.innerHTML = `
+        <tr>
+          <td colspan="5" style="padding:12px;text-align:center;">
+            Belum ada pengajuan santunan.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tabel.innerHTML = '';
+
+    hasil.data.forEach(function(item) {
+
+      const tanggal = item.Tanggal_Meninggal
+        ? new Date(item.Tanggal_Meninggal).toLocaleDateString('id-ID')
+        : '-';
+
+      tabel.innerHTML += `
+        <tr>
+          <td style="padding:10px;border:1px solid #cbd5e1;">
+            ${item.Nama_Anggota || '-'}
+          </td>
+          <td style="padding:10px;border:1px solid #cbd5e1;">
+            ${tanggal}
+          </td>
+          <td style="padding:10px;border:1px solid #cbd5e1;">
+            ${item.Nama_Pemohon || '-'}
+          </td>
+          <td style="padding:10px;border:1px solid #cbd5e1;">
+            ${item.Status || '-'}
+          </td>
+          
+<td style="padding:10px;border:1px solid #cbd5e1;">
+  ${item.Status === 'Menunggu Verifikasi'
+    ? `
+      <button type="button"
+        onclick="setujuiPengajuanSantunanRUKEM('${item.ID_Pengajuan}')"
+        style="background:#16a34a;color:white;padding:7px 10px;border:0;border-radius:5px;cursor:pointer;margin:3px;">
+        Setujui
+      </button>
+
+      <button type="button"
+        onclick="tolakPengajuanSantunanRUKEM('${item.ID_Pengajuan}')"
+        style="background:#dc2626;color:white;padding:7px 10px;border:0;border-radius:5px;cursor:pointer;margin:3px;">
+        Tolak
+      </button>
+    `
+    
+: item.Status === 'Disetujui'
+  ? `
+    <button type="button"
+      onclick="prosesPenyerahanSantunanRUKEM('${item.ID_Pengajuan}')"
+      style="background:#104681;color:white;padding:7px 10px;border:0;border-radius:5px;cursor:pointer;">
+      Proses Penyerahan
+    </button>
+  `
+
+      : item.Status === 'Diserahkan'
+        ? 'Selesai'
+        : item.Status === 'Ditolak'
+          ? 'Ditolak'
+          : '-'}
+</td>
+
+        </tr>
+      `;
+    });
+
+  } catch (error) {
+    tabel.innerHTML = `
+      <tr>
+        <td colspan="5" style="padding:12px;text-align:center;color:red;">
+          ${error.message}
+        </td>
+      </tr>
+    `;
+  }
+}
+
+async function setujuiPengajuanSantunanRUKEM(idPengajuan) {
+
+  if (!confirm('Apakah Anda yakin menyetujui pengajuan santunan ini?')) {
+    return;
+  }
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'setujuiPengajuanSantunanRUKEM',
+        idPengajuan: idPengajuan,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyetujui pengajuan.');
+    }
+
+    alert(hasil.pesan || 'Pengajuan berhasil disetujui.');
+
+    await muatDaftarPengajuanSantunanRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+    console.error('Gagal menyetujui pengajuan:', error);
+  }
+}
+
+async function tolakPengajuanSantunanRUKEM(idPengajuan) {
+
+  const alasan = prompt('Masukkan alasan penolakan pengajuan santunan:');
+
+  if (alasan === null) {
+    return;
+  }
+
+  if (!alasan.trim()) {
+    alert('Alasan penolakan wajib diisi.');
+    return;
+  }
+
+  if (!confirm('Apakah Anda yakin akan menolak pengajuan santunan ini?')) {
+    return;
+  }
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'tolakPengajuanSantunanRUKEM',
+        idPengajuan: idPengajuan,
+        alasan: alasan,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menolak pengajuan.');
+    }
+
+    alert(hasil.pesan || 'Pengajuan berhasil ditolak.');
+
+    await muatDaftarPengajuanSantunanRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+    console.error('Gagal menolak pengajuan:', error);
+  }
+}
+
+async function prosesPenyerahanSantunanRUKEM(idPengajuan) {
+
+  const namaPenerima = prompt('Masukkan nama penerima santunan:');
+  if (namaPenerima === null || !namaPenerima.trim()) return;
+
+  const hubunganPenerima = prompt(
+    'Masukkan hubungan penerima dengan anggota (Suami/Istri/Anak/Orang Tua/Saudara/Ahli Waris Lainnya):'
+  );
+  if (hubunganPenerima === null || !hubunganPenerima.trim()) return;
+
+  const noWAPenerima = prompt('Masukkan nomor WhatsApp penerima:');
+  if (noWAPenerima === null || !noWAPenerima.trim()) return;
+
+  const tanggalPenyerahan = prompt(
+    'Masukkan tanggal penyerahan (format YYYY-MM-DD):'
+  );
+  if (tanggalPenyerahan === null || !tanggalPenyerahan.trim()) return;
+
+  const keterangan = prompt('Keterangan tambahan (boleh dikosongkan):') || '';
+
+  if (!confirm('Pastikan data benar. Catat penyerahan santunan sebesar Rp2.500.000?')) {
+    return;
+  }
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const dataPenyerahan = {
+    idPengajuan: idPengajuan,
+    namaPenerima: namaPenerima.trim(),
+    hubunganPenerima: hubunganPenerima.trim(),
+    noWAPenerima: noWAPenerima.trim(),
+    tanggalPenyerahan: tanggalPenyerahan.trim(),
+    keterangan: keterangan
+  };
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'serahkanPengajuanSantunanRUKEM',
+        data: dataPenyerahan,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mencatat penyerahan santunan.');
+    }
+
+    alert(hasil.pesan || 'Penyerahan santunan berhasil dicatat.');
+
+    await muatDaftarPengajuanSantunanRUKEM();
+    await muatDataSantunanRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+    console.error('Gagal mencatat penyerahan santunan:', error);
+  }
+}
+
 
     function formatTanggalSantunan(nilai) {
       if (!nilai) return '-';
@@ -4374,8 +4644,8 @@ async function muatDataSantunanRUKEM() {
     console.error('Gagal memuat santunan:', error);
   }
 }
-async function simpanFormSantunanRUKEM(event) {
 
+async function simpanFormSantunanRUKEM(event) {
   event.preventDefault();
 
   const token = localStorage.getItem('tokenRUKEM');
@@ -4383,10 +4653,6 @@ async function simpanFormSantunanRUKEM(event) {
   const dataSantunan = {
     idAnggota: document.getElementById('anggotaSantunan').value,
     tanggalMeninggal: document.getElementById('tanggalMeninggalSantunan').value,
-    namaPenerima: document.getElementById('namaPenerimaSantunan').value,
-    hubunganPenerima: document.getElementById('hubunganPenerimaSantunan').value,
-    noWAPenerima: document.getElementById('noWAPenerimaSantunan').value,
-    tanggalPenyerahan: document.getElementById('tanggalPenyerahanSantunan').value,
     keterangan: document.getElementById('keteranganSantunan').value
   };
 
@@ -4395,21 +4661,18 @@ async function simpanFormSantunanRUKEM(event) {
     return;
   }
 
-  if (!confirm(
-    'Apakah Anda yakin akan menyimpan penyerahan santunan sebesar Rp2.500.000?'
-  )) {
+  if (!confirm('Apakah Anda yakin akan mengajukan santunan sebesar Rp2.500.000 untuk anggota ini?')) {
     return;
   }
 
   try {
-
     const response = await fetch(URL_BACKEND_RUKEM, {
       method: 'POST',
       headers: {
         'Content-Type': 'text/plain;charset=utf-8'
       },
       body: JSON.stringify({
-        action: 'simpanSantunanRUKEM',
+        action: 'simpanPengajuanSantunanRUKEM',
         token: token,
         data: dataSantunan
       })
@@ -4418,22 +4681,21 @@ async function simpanFormSantunanRUKEM(event) {
     const hasil = await response.json();
 
     if (!hasil.success) {
-      throw new Error(hasil.error || 'Gagal menyimpan santunan.');
+      throw new Error(hasil.error || 'Gagal mengajukan santunan.');
     }
 
-    alert('Penyerahan santunan berhasil disimpan.');
+    alert(hasil.pesan || 'Pengajuan santunan berhasil disimpan.');
 
     document.getElementById('formSantunanRUKEM').reset();
 
-    await muatDataSantunanRUKEM();
+    await muatDaftarPengajuanSantunanRUKEM();
 
   } catch (error) {
-
     alert(error.message);
-    console.error('Gagal menyimpan santunan:', error);
-
+    console.error('Gagal mengajukan santunan:', error);
   }
 }
+
 async function muatPilihanAnggotaSantunanRUKEM() {
 
   const pilihan = document.getElementById('anggotaSantunan');
