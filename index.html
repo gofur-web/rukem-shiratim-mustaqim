@@ -4593,9 +4593,52 @@ async function prosesPenyerahanSantunanRUKEM(idPengajuan) {
   const noWAPenerima = prompt('Masukkan nomor WhatsApp penerima:');
   if (noWAPenerima === null || !noWAPenerima.trim()) return;
 
-  const tanggalPenyerahan = prompt(
-    'Masukkan tanggal penyerahan (format YYYY-MM-DD):'
-  );
+  const tanggalInput = prompt(
+  'Masukkan tanggal penyerahan (contoh: 18 Desember 2026):'
+);
+if (tanggalInput === null || !tanggalInput.trim()) return;
+
+const daftarBulan = [
+  'januari', 'februari', 'maret', 'april',
+  'mei', 'juni', 'juli', 'agustus',
+  'september', 'oktober', 'november', 'desember'
+];
+
+const bagianTanggal = tanggalInput.trim().toLowerCase().split(/\s+/);
+
+if (bagianTanggal.length !== 3) {
+  alert('Format tanggal harus seperti 18 Desember 2026.');
+  return;
+}
+
+const hari = bagianTanggal[0].padStart(2, '0');
+const bulan = daftarBulan.indexOf(bagianTanggal[1]) + 1;
+const tahun = bagianTanggal[2];
+
+if (
+  !/^\d{1,2}$/.test(bagianTanggal[0]) ||
+  bulan < 1 ||
+  !/^\d{4}$/.test(tahun)
+) {
+  alert('Tanggal tidak valid. Contoh: 18 Desember 2026.');
+  return;
+}
+
+const tanggalObjek = new Date(
+  Number(tahun), bulan - 1, Number(hari)
+);
+
+if (
+  tanggalObjek.getFullYear() !== Number(tahun) ||
+  tanggalObjek.getMonth() !== bulan - 1 ||
+  tanggalObjek.getDate() !== Number(hari)
+) {
+  alert('Tanggal kalender tidak valid.');
+  return;
+}
+
+const tanggalPenyerahan =
+  `${tahun}-${String(bulan).padStart(2, '0')}-${hari}`;
   if (tanggalPenyerahan === null || !tanggalPenyerahan.trim()) return;
 
   const keterangan = prompt('Keterangan tambahan (boleh dikosongkan):') || '';
