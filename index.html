@@ -2761,6 +2761,52 @@ async function simpanPenggunaBaruRUKEM() {
     alert(error.message);
   }
 }
+
+async function backupDatabaseRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const status = document.getElementById('statusBackupRUKEM');
+
+  if (!confirm(
+    'Apakah Anda yakin ingin membuat backup seluruh database RUKEM sekarang?'
+  )) {
+    return;
+  }
+
+  status.textContent = 'Sedang membuat backup database...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'backupDatabaseRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Backup database gagal.');
+    }
+
+    status.textContent =
+      'Backup berhasil dibuat: ' + hasil.namaFile;
+
+    alert(
+      'Backup database berhasil dibuat!\n\n' +
+      'Nama file: ' + hasil.namaFile
+    );
+
+  } catch (error) {
+
+    status.textContent = 'Backup gagal: ' + error.message;
+    alert(error.message);
+
+  }
+}
+
    async function muatDashboardRUKEM() {
   const token = localStorage.getItem('tokenRUKEM');
 
@@ -6864,7 +6910,31 @@ function cetakPDFLaporanKasRUKEM() {
   <p style="color:#64748b;">
     Pengelolaan akun dan hak akses pengguna aplikasi RUKEM Shiratim Mustaqim.
   </p>
+  <!-- FITUR BACKUP DATABASE RUKEM -->
+<div style="background:#eff6ff;padding:18px;
+            border-radius:10px;margin:20px 0;">
 
+  <h3 style="color:#104681;margin-top:0;">
+    🗄️ Backup Database
+  </h3>
+
+  <p style="color:#475569;">
+    Buat salinan seluruh database RUKEM ke Google Drive
+    sebagai cadangan apabila terjadi kehilangan atau kerusakan data.
+  </p>
+
+  <button type="button"
+    onclick="backupDatabaseRUKEM()"
+    style="background:#104681;color:white;padding:13px 20px;
+           border:0;border-radius:8px;cursor:pointer;">
+    🗄️ Backup Database Sekarang
+  </button>
+
+  <div id="statusBackupRUKEM"
+       style="margin-top:12px;font-weight:bold;">
+  </div>
+
+</div>
   <div style="background:white;padding:20px;border-radius:10px;
               box-shadow:0 2px 8px rgba(0,0,0,0.08);">
   <h3>➕ Tambah Pengguna Baru</h3>
