@@ -2856,7 +2856,19 @@ async function muatDaftarBackupRUKEM() {
       `;
     });
 
-    html += `</select>`;
+    
+html += `
+  </select>
+
+  <button type="button"
+    onclick="restoreDatabaseRUKEM()"
+    style="background:#b91c1c;color:white;padding:13px 20px;
+           border:0;border-radius:8px;cursor:pointer;
+           margin-top:12px;width:100%;">
+    ♻️ Pulihkan Database dari Backup
+  </button>
+`;
+
 
     daftar.innerHTML = html;
     status.textContent =
@@ -2865,6 +2877,66 @@ async function muatDaftarBackupRUKEM() {
   } catch (error) {
 
     status.textContent = 'Gagal: ' + error.message;
+
+  }
+}
+
+async function restoreDatabaseRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const pilihan = document.getElementById('pilihanBackupRUKEM');
+  const status = document.getElementById('statusRestoreRUKEM');
+
+  if (!pilihan || !pilihan.value) {
+    alert('Silakan pilih file backup terlebih dahulu.');
+    return;
+  }
+
+  const fileBackupId = pilihan.value;
+  const namaBackup = pilihan.options[pilihan.selectedIndex].text;
+
+  const konfirmasi = confirm(
+    'PERINGATAN!\n\n' +
+    'Anda akan memulihkan database RUKEM dari:\n' +
+    namaBackup + '\n\n' +
+    'Seluruh data database aktif akan diganti dengan data backup tersebut.\n\n' +
+    'Sistem akan membuat backup pengaman terlebih dahulu.\n\n' +
+    'Apakah Anda yakin ingin melanjutkan?'
+  );
+
+  if (!konfirmasi) return;
+
+  status.textContent = 'Sedang memulihkan database. Mohon tunggu...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'restoreDatabaseRUKEM',
+        token: token,
+        fileBackupId: fileBackupId
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Restore database gagal.');
+    }
+
+    status.textContent = 'Restore database berhasil.';
+
+    alert(
+      'Restore database berhasil!\n\n' +
+      'Sumber backup: ' + hasil.namaBackup +
+      '\n\nSilakan muat ulang halaman aplikasi.'
+    );
+
+  } catch (error) {
+
+    status.textContent = 'Restore gagal: ' + error.message;
+    alert(error.message);
 
   }
 }
