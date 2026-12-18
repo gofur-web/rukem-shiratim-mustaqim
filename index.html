@@ -2807,6 +2807,68 @@ async function backupDatabaseRUKEM() {
   }
 }
 
+async function muatDaftarBackupRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const daftar = document.getElementById('daftarBackupRUKEM');
+  const status = document.getElementById('statusRestoreRUKEM');
+
+  daftar.innerHTML = '';
+  status.textContent = 'Sedang mengambil daftar backup...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'getDaftarBackupRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengambil daftar backup.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      status.textContent = 'Belum ada file backup.';
+      return;
+    }
+
+    let html = `
+      <label style="display:block;margin-bottom:8px;font-weight:bold;">
+        Pilih File Backup:
+      </label>
+
+      <select id="pilihanBackupRUKEM"
+        style="width:100%;padding:12px;border:1px solid #ccc;
+               border-radius:8px;">
+        <option value="">-- Pilih Backup --</option>
+    `;
+
+    hasil.data.forEach(function(file) {
+      html += `
+        <option value="${file.id}">
+          ${file.nama} (${file.tanggal})
+        </option>
+      `;
+    });
+
+    html += `</select>`;
+
+    daftar.innerHTML = html;
+    status.textContent =
+      'Ditemukan ' + hasil.data.length + ' file backup.';
+
+  } catch (error) {
+
+    status.textContent = 'Gagal: ' + error.message;
+
+  }
+}
+
    async function muatDashboardRUKEM() {
   const token = localStorage.getItem('tokenRUKEM');
 
@@ -6935,6 +6997,36 @@ function cetakPDFLaporanKasRUKEM() {
   </div>
 
 </div>
+
+<!-- FITUR RESTORE DATABASE RUKEM -->
+<div style="background:#fff7ed;padding:18px;
+            border-radius:10px;margin:20px 0;">
+
+  <h3 style="color:#9a3412;margin-top:0;">
+    ♻️ Restore Database
+  </h3>
+
+  <p style="color:#475569;">
+    Pulihkan database RUKEM menggunakan file backup
+    yang tersimpan di Google Drive.
+  </p>
+
+  <button type="button"
+    onclick="muatDaftarBackupRUKEM()"
+    style="background:#9a3412;color:white;padding:13px 20px;
+           border:0;border-radius:8px;cursor:pointer;">
+    🔄 Tampilkan Daftar Backup
+  </button>
+
+  <div id="daftarBackupRUKEM" style="margin-top:15px;">
+  </div>
+
+  <div id="statusRestoreRUKEM"
+       style="margin-top:12px;font-weight:bold;">
+  </div>
+
+</div>
+
   <div style="background:white;padding:20px;border-radius:10px;
               box-shadow:0 2px 8px rgba(0,0,0,0.08);">
   <h3>➕ Tambah Pengguna Baru</h3>
