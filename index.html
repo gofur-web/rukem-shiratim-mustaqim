@@ -2871,6 +2871,10 @@ html += `
 
 
     daftar.innerHTML = html;
+    console.log('HTML Restore:', daftar.innerHTML);
+console.log('Tombol Restore:', 
+  daftar.querySelector('button')
+);
     status.textContent =
       'Ditemukan ' + hasil.data.length + ' file backup.';
 
