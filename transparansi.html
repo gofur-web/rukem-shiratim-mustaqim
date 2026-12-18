@@ -201,6 +201,64 @@
   </table>
 </section>
 
+<!-- LAPORAN PENERIMAAN IURAN BULANAN -->
+<h2 class="judul-bagian">Laporan Penerimaan Iuran Bulanan</h2>
+
+<section class="info" style="overflow-x:auto;">
+  <p>
+    Berikut adalah jumlah penerimaan iuran anggota yang benar-benar
+    telah dibayarkan setiap bulan.
+  </p>
+
+  <table style="width:100%;border-collapse:collapse;min-width:400px;">
+    <thead>
+      <tr style="background:#104681;color:white;">
+        <th style="padding:12px;border:1px solid #ddd;">No.</th>
+        <th style="padding:12px;border:1px solid #ddd;">Periode</th>
+        <th style="padding:12px;border:1px solid #ddd;">Total Penerimaan</th>
+      </tr>
+    </thead>
+
+    <tbody id="daftarPenerimaanBulananPublik">
+      <tr>
+        <td colspan="3" style="padding:15px;text-align:center;">
+          Memuat data penerimaan...
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- LAPORAN PENGELUARAN KAS -->
+<h2 class="judul-bagian">Laporan Pengeluaran Kas</h2>
+
+<section class="info" style="overflow-x:auto;">
+  <p>
+    Berikut adalah rincian penggunaan dana kas RUKEM
+    untuk berbagai keperluan organisasi.
+  </p>
+
+  <table style="width:100%;border-collapse:collapse;min-width:550px;">
+    <thead>
+      <tr style="background:#104681;color:white;">
+        <th style="padding:12px;border:1px solid #ddd;">No.</th>
+        <th style="padding:12px;border:1px solid #ddd;">Tanggal</th>
+        <th style="padding:12px;border:1px solid #ddd;">Kategori</th>
+        <th style="padding:12px;border:1px solid #ddd;">Uraian</th>
+        <th style="padding:12px;border:1px solid #ddd;">Jumlah</th>
+      </tr>
+    </thead>
+
+    <tbody id="daftarPengeluaranPublik">
+      <tr>
+        <td colspan="5" style="padding:15px;text-align:center;">
+          Memuat data pengeluaran...
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
 <footer>
   © 2026 RUKEM Shiratim Mustaqim. Hak Cipta Dilindungi.
   <br>
@@ -296,6 +354,86 @@ if (hasil.iuran.dataTunggakan.length === 0) {
   }).join('');
 
 }
+
+// Tampilkan laporan penerimaan iuran bulanan
+const tbodyPenerimaan = document.getElementById(
+  'daftarPenerimaanBulananPublik'
+);
+
+const dataPenerimaan = hasil.iuran.dataPenerimaanBulanan || [];
+
+if (dataPenerimaan.length === 0) {
+  tbodyPenerimaan.innerHTML = `
+    <tr>
+      <td colspan="3" style="padding:15px;text-align:center;">
+        Belum ada data penerimaan iuran.
+      </td>
+    </tr>
+  `;
+} else {
+  const namaBulan = [
+    'Januari', 'Februari', 'Maret', 'April',
+    'Mei', 'Juni', 'Juli', 'Agustus',
+    'September', 'Oktober', 'November', 'Desember'
+  ];
+
+  tbodyPenerimaan.innerHTML = dataPenerimaan.map(function(item, index) {
+    return `
+      <tr>
+        <td style="padding:10px;border:1px solid #ddd;text-align:center;">
+          ${index + 1}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;">
+          ${namaBulan[item.bulan - 1]} ${item.tahun}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;text-align:right;">
+          ${formatRupiahPublik(item.totalPenerimaan)}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+// Tampilkan laporan pengeluaran kas
+const tbodyPengeluaran = document.getElementById(
+  'daftarPengeluaranPublik'
+);
+
+const dataPengeluaran = hasil.kas.dataPengeluaran || [];
+
+if (dataPengeluaran.length === 0) {
+  tbodyPengeluaran.innerHTML = `
+    <tr>
+      <td colspan="5" style="padding:15px;text-align:center;">
+        Belum ada data pengeluaran kas.
+      </td>
+    </tr>
+  `;
+} else {
+  tbodyPengeluaran.innerHTML = dataPengeluaran.map(function(item, index) {
+    return `
+      <tr>
+        <td style="padding:10px;border:1px solid #ddd;text-align:center;">
+          ${index + 1}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;">
+          ${item.tanggal || '-'}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;">
+          ${item.kategori || '-'}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;">
+          ${item.uraian || '-'}
+        </td>
+        <td style="padding:10px;border:1px solid #ddd;text-align:right;">
+          ${formatRupiahPublik(item.jumlah)}
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+status.textContent = 'Data transparansi berhasil dimuat.';
     status.textContent =
       'Data transparansi berhasil dimuat.';
 
