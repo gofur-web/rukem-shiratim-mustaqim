@@ -1,0 +1,4492 @@
+/**
+ * RUKEM - RUKUN KEMATIAN SHIRATIM MUSTAQIM
+ * Sistem Informasi Kas dan Iuran Anggota
+ * Perumahan Taman Pesona Rajeg Mulya
+ */
+
+const CONFIG_RUKEM = {
+  NAMA_APLIKASI: 'RUKEM',
+  NAMA_ORGANISASI: 'Rukun Kematian Shiratim Mustaqim',
+  NAMA_DATABASE: 'DATABASE RUKEM SHIRATIM MUSTAQIM',
+  SPREADSHEET_ID: '1W651EDoWEM1ZMIr_ua-_BX3jLi3AeXQIcaxaVwBF2gs',
+  IURAN_BULANAN: 10000,
+  SANTUNAN_KEMATIAN: 2500000,
+  BATAS_TUNGGAKAN: 3,
+  TIMEZONE: 'Asia/Jakarta'
+};
+
+function getDatabaseRUKEM_() {
+  return SpreadsheetApp.openById(
+    CONFIG_RUKEM.SPREADSHEET_ID
+  );
+}
+
+function cekSheetRUKEM() {
+  const db = getDatabaseRUKEM_();
+
+  const daftarSheet = [
+    'Pengguna',
+    'Anggota',
+    'Pembayaran_Iuran',
+    'Kas_RUKEM',
+    'Santunan',
+    'Log_Aktivitas',
+    'Log_WhatsApp',
+    'Pengaturan'
+  ];
+
+  const hasil = [];
+
+  daftarSheet.forEach(nama => {
+    const sheet = db.getSheetByName(nama);
+
+    hasil.push({
+      nama: nama,
+      tersedia: sheet !== null
+    });
+  });
+  Logger.log(hasil);
+  return hasil;
+
+}
+
+function doGet() {
+  return ContentService
+    .createTextOutput(
+      JSON.stringify({
+        success: true,
+        aplikasi: CONFIG_RUKEM.NAMA_APLIKASI,
+        organisasi: CONFIG_RUKEM.NAMA_ORGANISASI,
+        pesan: 'Backend RUKEM berhasil dijalankan.'
+      })
+    )
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getDaftarAnggotaRUKEM() {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Anggota');
+
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length <= 1) {
+    return {
+      success: true,
+      jumlah: 0,
+      anggota: []
+    };
+  }
+
+  const anggota = data.slice(1).map(row => ({
+    id: row[0],
+    nama: row[1],
+    noKK: row[2],
+    alamat: row[3],
+    noWA: row[4],
+    tanggalBergabung: row[5],
+    status: row[6],
+    tanggalNonaktif: row[7],
+    keterangan: row[8]
+  }));
+
+  return {
+    success: true,
+    jumlah: anggota.length,
+    anggota: anggota
+  };
+}
+
+function getDaftarPembayaranRUKEM() {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pembayaran_Iuran');
+
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length <= 1) {
+    return {
+      success: true,
+      jumlah: 0,
+      pembayaran: []
+    };
+  }
+
+  const pembayaran = data.slice(1).map(row => ({
+    id: row[0],
+    idAnggota: row[1],
+    namaAnggota: row[2],
+    bulan: row[3],
+    tahun: row[4],
+    tanggalBayar: row[5],
+    jumlah: Number(row[6]) || 0,
+    metode: row[7],
+    dicatatOleh: row[8],
+    keterangan: row[9]
+  }));
+
+  return {
+    success: true,
+    jumlah: pembayaran.length,
+    pembayaran: pembayaran
+  };
+}
+
+function getDaftarKasRUKEM() {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Kas_RUKEM');
+
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length <= 1) {
+    return {
+      success: true,
+      jumlah: 0,
+      pemasukan: 0,
+      pengeluaran: 0,
+      saldo: 0,
+      transaksi: []
+    };
+  }
+
+  const transaksi = data.slice(1).map(row => ({
+    id: row[0],
+    tanggal: row[1],
+    nomor: row[2],
+    jenis: row[3],
+    kategori: row[4],
+    uraian: row[5],
+    jumlah: Number(row[6]) || 0,
+    sumber: row[7],
+    dicatatOleh: row[8],
+    keterangan: row[9]
+  }));
+
+  let pemasukan = 0;
+  let pengeluaran = 0;
+
+  transaksi.forEach(item => {
+    const jenis = String(item.jenis).toLowerCase();
+
+    if (jenis === 'pemasukan') {
+      pemasukan += item.jumlah;
+    } else if (jenis === 'pengeluaran') {
+      pengeluaran += item.jumlah;
+    }
+  });
+
+  return {
+    success: true,
+    jumlah: transaksi.length,
+    pemasukan: pemasukan,
+    pengeluaran: pengeluaran,
+    saldo: pemasukan - pengeluaran,
+    transaksi: transaksi
+  };
+}
+
+function getDaftarSantunanRUKEM() {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Santunan');
+
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length <= 1) {
+    return {
+      success: true,
+      jumlah: 0,
+      totalSantunan: 0,
+      santunan: []
+    };
+  }
+
+  const santunan = data.slice(1).map(row => ({
+    id: row[0],
+    idAnggota: row[1],
+    namaAnggota: row[2],
+    tanggalMeninggal: row[3],
+    namaPenerima: row[4],
+    hubunganPenerima: row[5],
+    noWAPenerima: row[6],
+    jumlah: Number(row[7]) || 0,
+    tanggalPenyerahan: row[8],
+    diserahkanOleh: row[9],
+    status: row[10],
+    keterangan: row[11]
+  }));
+
+  const totalSantunan = santunan
+    .filter(item => String(item.status).toLowerCase() === 'diserahkan')
+    .reduce((total, item) => total + item.jumlah, 0);
+
+  return {
+    success: true,
+    jumlah: santunan.length,
+    totalSantunan: totalSantunan,
+    santunan: santunan
+  };
+}
+
+function getDaftarPenggunaRUKEM() {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length <= 1) {
+    return {
+      success: true,
+      jumlah: 0,
+      pengguna: []
+    };
+  }
+
+  const pengguna = data.slice(1).map(row => ({
+    id: row[0],
+    nama: row[1],
+    jabatan: row[2],
+    username: row[3],
+    status: row[5],
+    tanggalDibuat: row[6]
+  }));
+
+  return {
+    success: true,
+    jumlah: pengguna.length,
+    pengguna: pengguna
+  };
+}
+
+function getPengaturanRUKEM() {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengaturan');
+
+  const data = sheet.getDataRange().getValues();
+  const pengaturan = {};
+
+  data.slice(1).forEach(row => {
+    if (row[0]) {
+      pengaturan[String(row[0])] = row[1];
+    }
+  });
+
+  return {
+    success: true,
+    iuranBulanan: Number(pengaturan.IURAN_BULANAN) || CONFIG_RUKEM.IURAN_BULANAN,
+    santunanKematian: Number(pengaturan.SANTUNAN_KEMATIAN) || CONFIG_RUKEM.SANTUNAN_KEMATIAN,
+    batasTunggakan: Number(pengaturan.BATAS_TUNGGAKAN_BULAN) || CONFIG_RUKEM.BATAS_TUNGGAKAN
+  };
+}
+
+function hashPasswordRUKEM_(password) {
+  const salt = PropertiesService
+    .getScriptProperties()
+    .getProperty('SALT_PASSWORD_RUKEM');
+
+  if (!salt) {
+    throw new Error('SALT_PASSWORD_RUKEM belum diatur.');
+  }
+
+  const hasil = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    salt + String(password),
+    Utilities.Charset.UTF_8
+  );
+
+  return hasil.map(byte => {
+    const nilai = (byte + 256) % 256;
+    return nilai.toString(16).padStart(2, '0');
+  }).join('');
+}
+
+function verifikasiPasswordRUKEM_(password, passwordHash) {
+  const hashMasuk = hashPasswordRUKEM_(password);
+
+  return hashMasuk === String(passwordHash);
+}
+
+
+function loginRUKEM(username, password) {
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+  const data = sheet.getDataRange().getValues();
+
+  const akun = data.slice(1).find(row =>
+    String(row[3]).trim().toLowerCase() ===
+    String(username).trim().toLowerCase()
+  );
+
+  if (!akun) {
+    return {
+      success: false,
+      error: 'Username atau password salah.'
+    };
+  }
+
+  if (String(akun[5]).toLowerCase() !== 'aktif') {
+    return {
+      success: false,
+      error: 'Akun tidak aktif.'
+    };
+  }
+
+  if (!verifikasiPasswordRUKEM_(password, akun[4])) {
+    return {
+      success: false,
+      error: 'Username atau password salah.'
+    };
+  }
+
+  const token = Utilities.getUuid();
+
+  const sesi = {
+    id: akun[0],
+    nama: akun[1],
+    jabatan: akun[2],
+    username: akun[3]
+  };
+
+  CacheService.getScriptCache().put(
+    'RUKEM_SESSION_' + token,
+    JSON.stringify(sesi),
+    21600
+  );
+
+  return {
+    success: true,
+    token: token,
+    pengguna: sesi
+  };
+}
+function getDaftarPenggunaRUKEM_(token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    return akses;
+  }
+
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+
+  if (!sheet) {
+    return {
+      success: false,
+      error: 'Sheet Pengguna tidak ditemukan.'
+    };
+  }
+
+  const data = sheet.getDataRange().getValues();
+
+  const daftar = data.slice(1)
+  .filter(row => row[0] !== '')
+  .map(row => ({
+    id: row[0],
+    nama: row[2],
+    jabatan: row[4],
+    username: row[6],
+    status: row[10]
+  }));
+  return {
+    success: true,
+    data: daftar
+  };
+}
+function tambahPenggunaRUKEM(data, token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    return akses;
+  }
+
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+
+  if (!sheet) {
+    throw new Error('Sheet Pengguna tidak ditemukan.');
+  }
+
+  if (
+    !data.nama ||
+    !data.username ||
+    !data.password ||
+    !data.jabatan
+  ) {
+    throw new Error('Semua data pengguna wajib diisi.');
+  }
+
+  const nama = String(data.nama).trim();
+  const username = String(data.username).trim().toLowerCase();
+  const password = String(data.password);
+
+  if (password.length < 8) {
+    throw new Error('Password minimal 8 karakter.');
+  }
+
+  const jabatanDiizinkan = [
+    'Admin Utama',
+    'Bendahara',
+    'Petugas',
+    'Viewer'
+  ];
+
+  if (!jabatanDiizinkan.includes(data.jabatan)) {
+    throw new Error('Jabatan pengguna tidak valid.');
+  }
+
+  const dataLama = sheet.getDataRange().getValues();
+
+  const sudahAda = dataLama.slice(1).some(row =>
+    String(row[6]).trim().toLowerCase() === username
+  );
+
+  if (sudahAda) {
+    throw new Error('Username sudah digunakan.');
+  }
+
+  const id = Utilities.getUuid();
+  const passwordHash = hashPasswordRUKEM_(password);
+
+  const barisBaru = Array(13).fill('');
+
+  barisBaru[0] = id;
+  barisBaru[2] = nama;
+  barisBaru[4] = data.jabatan;
+  barisBaru[6] = username;
+  barisBaru[8] = passwordHash;
+  barisBaru[10] = 'Aktif';
+  barisBaru[12] = new Date();
+
+  sheet.appendRow(barisBaru);
+
+  return {
+    success: true,
+    pesan: 'Pengguna berhasil ditambahkan.',
+    id: id
+  };
+}
+function editPenggunaRUKEM(data, token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    return akses;
+  }
+
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+
+  if (!sheet) {
+    throw new Error('Sheet Pengguna tidak ditemukan.');
+  }
+
+  if (!data.id || !data.nama || !data.username || !data.jabatan) {
+    throw new Error('Data pengguna belum lengkap.');
+  }
+
+  const username = String(data.username).trim().toLowerCase();
+
+  const jabatanDiizinkan = [
+    'Admin Utama',
+    'Bendahara',
+    'Petugas',
+    'Viewer'
+  ];
+
+  if (!jabatanDiizinkan.includes(data.jabatan)) {
+    throw new Error('Jabatan pengguna tidak valid.');
+  }
+
+  const baris = sheet.getDataRange().getValues();
+
+  const index = baris.findIndex((row, i) =>
+    i > 0 && String(row[0]) === String(data.id)
+  );
+
+  if (index === -1) {
+    throw new Error('Pengguna tidak ditemukan.');
+  }
+
+  const usernameDuplikat = baris.some((row, i) =>
+    i > 0 &&
+    i !== index &&
+    String(row[6]).trim().toLowerCase() === username
+  );
+
+  if (usernameDuplikat) {
+    throw new Error('Username sudah digunakan pengguna lain.');
+  }
+
+  const nomorBaris = index + 1;
+
+  sheet.getRange(nomorBaris, 3).setValue(
+    String(data.nama).trim()
+  );
+
+  sheet.getRange(nomorBaris, 5).setValue(data.jabatan);
+
+  sheet.getRange(nomorBaris, 7).setValue(username);
+
+  sheet.getRange(nomorBaris, 11).setValue(
+    data.status === 'Nonaktif' ? 'Nonaktif' : 'Aktif'
+  );
+
+    catatAktivitasRUKEM_(
+    token,
+    'Edit Pengguna',
+    'Manajemen Pengguna',
+    'Memperbarui data pengguna: ' + String(data.nama).trim() + '.'
+  );
+
+  return {
+    success: true,
+    pesan: 'Data pengguna berhasil diperbarui.'
+  };
+}
+function hapusPenggunaRUKEM(data, token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    return akses;
+  }
+
+  if (!data.id) {
+    throw new Error('ID pengguna wajib diisi.');
+  }
+
+  // Cegah penghapusan akun sendiri
+  if (String(akses.pengguna.id) === String(data.id)) {
+    throw new Error('Akun yang sedang digunakan tidak boleh dihapus.');
+  }
+
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+
+  if (!sheet) {
+    throw new Error('Sheet Pengguna tidak ditemukan.');
+  }
+
+  const dataPengguna = sheet.getDataRange().getValues();
+
+  const index = dataPengguna.findIndex((row, i) =>
+    i > 0 && String(row[0]) === String(data.id)
+  );
+
+  if (index === -1) {
+    throw new Error('Pengguna tidak ditemukan.');
+  }
+
+  const jumlahAdminAktif = dataPengguna.slice(1).filter(row =>
+    row[4] === 'Admin Utama' &&
+    row[10] === 'Aktif'
+  ).length;
+
+  if (
+    dataPengguna[index][4] === 'Admin Utama' &&
+    dataPengguna[index][10] === 'Aktif' &&
+    jumlahAdminAktif <= 1
+  ) {
+    throw new Error('Admin Utama terakhir tidak boleh dihapus.');
+  }
+
+  sheet.deleteRow(index + 1);
+
+catatAktivitasRUKEM_(
+  token,
+  'Hapus Pengguna',
+  'Manajemen Pengguna',
+  'Menghapus pengguna: ' + namaPenggunaDihapus + '.'
+);
+
+  return {
+    success: true,
+    pesan: 'Pengguna berhasil dihapus.'
+  };
+}
+
+function resetPasswordPenggunaRUKEM(data, token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    return akses;
+  }
+
+  if (!data.id || !data.passwordBaru) {
+    throw new Error('ID pengguna dan password baru wajib diisi.');
+  }
+
+  const passwordBaru = String(data.passwordBaru);
+
+  if (passwordBaru.length < 8) {
+    throw new Error('Password baru minimal 8 karakter.');
+  }
+
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Pengguna');
+
+  if (!sheet) {
+    throw new Error('Sheet Pengguna tidak ditemukan.');
+  }
+
+  const dataPengguna = sheet.getDataRange().getValues();
+
+  const index = dataPengguna.findIndex((row, i) =>
+    i > 0 && String(row[0]) === String(data.id)
+  );
+
+  if (index === -1) {
+    throw new Error('Pengguna tidak ditemukan.');
+  }
+const namaPenggunaReset = dataPengguna[index][2];
+  const passwordHash = hashPasswordRUKEM_(passwordBaru);
+
+  sheet.getRange(index + 1, 9).setValue(passwordHash);
+
+catatAktivitasRUKEM_(
+  token,
+  'Reset Password',
+  'Manajemen Pengguna',
+  'Mereset password pengguna: ' + namaPenggunaReset + '.'
+);
+
+  return {
+    success: true,
+    pesan: 'Password pengguna berhasil direset.'
+  };
+}
+
+function cekSesiRUKEM_(token) {
+  if (!token) {
+    return null;
+  }
+
+  const cache = CacheService.getScriptCache();
+
+  const data = cache.get('RUKEM_SESSION_' + token);
+
+  if (!data) {
+    return null;
+  }
+
+  return JSON.parse(data);
+}
+
+
+function logoutRUKEM(token) {
+  if (!token) {
+    return {
+      success: false,
+      error: 'Token tidak ditemukan.'
+    };
+  }
+ 
+catatAktivitasRUKEM_(
+  token,
+  'Logout',
+  'Autentikasi',
+  'Pengguna keluar dari aplikasi RUKEM.'
+);
+
+  CacheService.getScriptCache().remove(
+    'RUKEM_SESSION_' + token
+  );
+
+  return {
+    success: true,
+    pesan: 'Logout berhasil.'
+  };
+}
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(
+      e.postData.contents || '{}'
+    );
+
+    const action = data.action;
+
+if (action === 'getDataTransparansiPublikRUKEM') {
+  try {
+    const hasil = getDataTransparansiPublikRUKEM_();
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+    if (action === 'getRiwayatSantunanRUKEM') {
+  try {
+    const hasil = getRiwayatSantunanRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'simpanSantunanRUKEM') {
+  try {
+    const hasil = simpanSantunanRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'simpanPengajuanSantunanRUKEM') {
+  try {
+    const hasil = simpanPengajuanSantunanRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getDaftarPengajuanSantunanRUKEM') {
+  try {
+    const hasil = getDaftarPengajuanSantunanRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'setujuiPengajuanSantunanRUKEM') {
+  try {
+    const hasil = setujuiPengajuanSantunanRUKEM_(
+      data.idPengajuan,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'tolakPengajuanSantunanRUKEM') {
+  try {
+    const hasil = tolakPengajuanSantunanRUKEM_(
+      data.idPengajuan,
+      data.alasan,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'serahkanPengajuanSantunanRUKEM') {
+  try {
+    const hasil = serahkanPengajuanSantunanRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+    if (action === 'getRiwayatKasRUKEM') {
+  try {
+    const hasil = getRiwayatKasRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getLaporanKeuanganTahunanRUKEM') {
+  try {
+    const hasil = getLaporanKeuanganTahunanRUKEM_(
+      data.tahun,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+    if (action === 'simpanTransaksiKasRUKEM') {
+  try {
+    const hasil = simpanTransaksiKasRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'filterRiwayatPembayaranRUKEM') {
+  try {
+    const hasil = filterRiwayatPembayaranRUKEM_(
+      data.filter || {},
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'getRiwayatPembayaranIuranRUKEM') {
+  try {
+    const hasil = getRiwayatPembayaranIuranRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'simpanPembayaranIuranRUKEM') {
+  try {
+    const hasil = simpanPembayaranIuranRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'getRekapIuranRUKEM') {
+  try {
+    const hasil = getRekapIuranRUKEM_(
+      data.bulan,
+      data.tahun,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getRekapIuranTahunanGrupRUKEM') {
+  try {
+    const hasil = getRekapIuranTahunanGrupRUKEM_(
+      data.tahun,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+    if (action === 'nonaktifkanAnggotaRUKEM') {
+  try {
+    const hasil = nonaktifkanAnggotaRUKEM_(
+      data.idAnggota,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+if (action === 'ubahStatusAnggotaRUKEM') {
+  try {
+    const hasil = ubahStatusAnggotaRUKEM_(
+  data.data.idAnggota,
+  data.data.statusBaru,
+  data.token
+);
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+if (action === 'ubahStatusAnggotaRUKEM') {
+  try {
+    const hasil = ubahStatusAnggotaRUKEM_(
+      data.idAnggota,
+      data.statusBaru,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'editAnggotaRUKEM') {
+  try {
+    const hasil = editAnggotaRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'cariAnggotaRUKEM') {
+  try {
+    const hasil = cariAnggotaRUKEM_(
+      data.kataKunci,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'getDaftarAnggotaRUKEM') {
+  try {
+    const hasil = getDaftarAnggotaRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+if (action === 'hapusAnggotaRUKEM') {
+  try {
+    const hasil = hapusAnggotaRUKEM_(
+      data.idAnggota,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+if (action === 'getDaftarPenggunaRUKEM') {
+  try {
+    const hasil = getDaftarPenggunaRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+if (action === 'getDaftarPenggunaRUKEM') {
+  try {
+    const hasil = getDaftarPenggunaRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+if (action === 'lengkapiNomorAnggotaRUKEM') {
+  try {
+    const hasil = lengkapiNomorAnggotaRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+    if (action === 'tambahAnggotaRUKEM') {
+  try {
+    const hasil = tambahAnggotaRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'tambahTanggunganRUKEM') {
+  try {
+    const hasil = tambahTanggunganRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getTanggunganAnggotaRUKEM') {
+  try {
+    const hasil = getTanggunganAnggotaRUKEM_(
+      data.idAnggota,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'tambahPenggunaRUKEM') {
+  try {
+    const hasil = tambahPenggunaRUKEM(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'editPenggunaRUKEM') {
+  try {
+    const hasil = editPenggunaRUKEM(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getLogAktivitasRUKEM') {
+  try {
+    const hasil = getLogAktivitasRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'hapusPenggunaRUKEM') {
+  try {
+    const hasil = hapusPenggunaRUKEM(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'resetPasswordPenggunaRUKEM') {
+  try {
+    const hasil = resetPasswordPenggunaRUKEM(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+    if (action === 'loginPenggunaRUKEM') {
+  return jsonOutputRUKEM(
+    loginPenggunaRUKEM_(
+      data.username,
+      data.password
+    )
+  );
+}
+
+if (action === 'cekSesiRUKEM') {
+  return jsonOutputRUKEM(
+    cekSesiRUKEM_(data.token)
+  );
+}
+
+if (action === 'getIdentitasRUKEM') {
+  try {
+    const hasil = getIdentitasRUKEM_(data.token);
+    return jsonOutputRUKEM(hasil);
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getPengaturanIuranRUKEM') {
+  try {
+    const hasil = getPengaturanIuranRUKEM_(data.token);
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'simpanPengaturanIuranRUKEM') {
+  try {
+    const hasil = simpanPengaturanIuranRUKEM_(
+      data.nominal,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'simpanIdentitasRUKEM') {
+  try {
+    const hasil = simpanIdentitasRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+
+if (action === 'getDaftarPeringatanIuranRUKEM') {
+  try {
+    const hasil = getDaftarPeringatanIuranRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'catatLogWhatsAppRUKEM') {
+  try {
+    const hasil = catatLogWhatsAppRUKEM_(
+      data.data,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'tandaiLogWhatsAppTerkirimRUKEM') {
+  try {
+    const hasil = tandaiLogWhatsAppTerkirimRUKEM_(
+      data.idLogWA,
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getLogWhatsAppRUKEM') {
+  try {
+    const hasil = getLogWhatsAppRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+if (action === 'getDaftarPeringatanTerakhirRUKEM') {
+  try {
+    const hasil = getDaftarPeringatanTerakhirRUKEM_(
+      data.token
+    );
+
+    return jsonOutputRUKEM(hasil);
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+    if (action === 'logoutRUKEM') {
+      return jsonOutputRUKEM(
+        logoutRUKEM(data.token)
+      );
+    }
+    if (action === 'tesBackendRUKEM') {
+  return jsonOutputRUKEM(
+    tesBackendRUKEM()
+  );
+}
+    return jsonOutputRUKEM({
+      success: false,
+      error: 'Aksi tidak tersedia.'
+    });
+
+  } catch (error) {
+    return jsonOutputRUKEM({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+function jsonOutputRUKEM(data) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function tesBackendRUKEM() {
+  return {
+    success: true,
+    pesan: 'Backend RUKEM Shiratim Mustaqim aktif.'
+  };
+}
+
+function tesDoPostRUKEM() {
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'tesBackendRUKEM'
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+
+const SPREADSHEET_ID_RUKEM =
+  '1W651EDoWEM1ZMIr_ua-_BX3jLi3AeXQIcaxaVwBF2gs';
+
+function getDatabaseRUKEM_() {
+  return SpreadsheetApp.openById(
+    SPREADSHEET_ID_RUKEM
+  );
+}
+
+function tesKoneksiDatabaseRUKEM() {
+  const ss = getDatabaseRUKEM_();
+
+  Logger.log('Nama Database: ' + ss.getName());
+  Logger.log('Jumlah Sheet: ' + ss.getSheets().length);
+
+  return 'Koneksi database RUKEM berhasil.';
+}
+
+function getSheetRUKEM_(namaSheet) {
+  const ss = getDatabaseRUKEM_();
+  const sheet = ss.getSheetByName(namaSheet);
+
+  if (!sheet) {
+    throw new Error(
+      'Sheet ' + namaSheet + ' tidak ditemukan.'
+    );
+  }
+
+  return sheet;
+}
+
+function bacaDataRUKEM_(namaSheet) {
+  const sheet = getSheetRUKEM_(namaSheet);
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length < 2) {
+    return [];
+  }
+
+  const headers = data[0];
+
+  return data.slice(1).map(function(row) {
+    const hasil = {};
+
+    headers.forEach(function(header, index) {
+      hasil[header] = row[index];
+    });
+
+    return hasil;
+  });
+}
+
+function tesBacaDataPenggunaRUKEM() {
+  const data = bacaDataRUKEM_('Pengguna');
+
+  Logger.log('Jumlah data pengguna: ' + data.length);
+  Logger.log(JSON.stringify(data));
+}
+
+function tambahDataRUKEM_(namaSheet, data) {
+  const sheet = getSheetRUKEM_(namaSheet);
+
+  const headers = sheet
+    .getRange(1, 1, 1, sheet.getLastColumn())
+    .getValues()[0];
+
+  const barisBaru = headers.map(function(header) {
+    return data[header] !== undefined
+      ? data[header]
+      : '';
+  });
+
+  sheet.appendRow(barisBaru);
+
+  return {
+    success: true,
+    pesan: 'Data berhasil ditambahkan.'
+  };
+}
+function hashPasswordRUKEM_(password) {
+  const properties = PropertiesService.getScriptProperties();
+
+  let salt = properties.getProperty('RUKEM_PASSWORD_SALT');
+
+  if (!salt) {
+    salt = Utilities.getUuid() + Utilities.getUuid();
+
+    properties.setProperty(
+      'RUKEM_PASSWORD_SALT',
+      salt
+    );
+  }
+
+  const hasil = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    salt + String(password),
+    Utilities.Charset.UTF_8
+  );
+
+  return hasil.map(function(byte) {
+    const nilai = (byte + 256) % 256;
+    return nilai.toString(16).padStart(2, '0');
+  }).join('');
+}
+function tesHashPasswordRUKEM() {
+  const hasil = hashPasswordRUKEM_('RUKEM123');
+
+  Logger.log('Hasil Hash: ' + hasil);
+  Logger.log('Panjang Hash: ' + hasil.length);
+}
+function verifikasiPasswordRUKEM_(password, hashTersimpan) {
+  const hashInput = hashPasswordRUKEM_(password);
+
+  return hashInput === hashTersimpan;
+}
+function tesVerifikasiPasswordRUKEM() {
+  const password = 'RUKEM123';
+
+  const hash = hashPasswordRUKEM_(password);
+
+  const cocok = verifikasiPasswordRUKEM_(
+    password,
+    hash
+  );
+
+  const tidakCocok = verifikasiPasswordRUKEM_(
+    'PASSWORDSALAH',
+    hash
+  );
+
+  Logger.log('Password benar: ' + cocok);
+  Logger.log('Password salah: ' + tidakCocok);
+}
+function tambahPenggunaRUKEM_(data) {
+  if (!data.nama || !data.jabatan ||
+      !data.username || !data.password) {
+    throw new Error('Semua data pengguna wajib diisi.');
+  }
+
+  const pengguna = bacaDataRUKEM_('Pengguna');
+
+  const usernameAda = pengguna.some(function(item) {
+    return String(item.Username).toLowerCase() ===
+      String(data.username).toLowerCase();
+  });
+
+  if (usernameAda) {
+    throw new Error('Username sudah digunakan.');
+  }
+
+  const passwordHash = hashPasswordRUKEM_(data.password);
+
+  return tambahDataRUKEM_('Pengguna', {
+    ID: Utilities.getUuid(),
+    Nama: data.nama,
+    Jabatan: data.jabatan,
+    Username: data.username,
+    Password_Hash: passwordHash,
+    Status: 'Aktif',
+    Tanggal_Dibuat: new Date()
+  });
+}
+function tesTambahPenggunaRUKEM() {
+  const hasil = tambahPenggunaRUKEM_({
+    nama: 'Admin Uji RUKEM',
+    jabatan: 'Admin Utama',
+    username: 'admin_uji',
+    password: 'RUKEM123'
+  });
+
+  Logger.log(JSON.stringify(hasil));
+}
+function loginPenggunaRUKEM_(username, password) {
+  if (!username || !password) {
+    return {
+      success: false,
+      error: 'Username dan password wajib diisi.'
+    };
+  }
+
+  const pengguna = bacaDataRUKEM_('Pengguna');
+
+  const akun = pengguna.find(function(item) {
+    return String(item.Username).toLowerCase() ===
+      String(username).toLowerCase();
+  });
+
+  if (!akun) {
+    return {
+      success: false,
+      error: 'Username atau password salah.'
+    };
+  }
+
+  if (akun.Status !== 'Aktif') {
+    return {
+      success: false,
+      error: 'Akun tidak aktif.'
+    };
+  }
+
+  const cocok = verifikasiPasswordRUKEM_(
+    password,
+    akun.Password_Hash
+  );
+
+  if (!cocok) {
+    return {
+      success: false,
+      error: 'Username atau password salah.'
+    };
+  }
+
+  const token = buatSesiRUKEM_(akun);
+catatAktivitasRUKEM_(
+  token,
+  'Login',
+  'Autentikasi',
+  'Pengguna berhasil login ke aplikasi RUKEM.'
+);
+return {
+  success: true,
+  pesan: 'Login berhasil.',
+  token: token,
+  pengguna: {
+    id: akun.ID,
+    nama: akun.Nama,
+    jabatan: akun.Jabatan,
+    username: akun.Username
+  }
+};
+}
+
+
+
+function tesLoginPenggunaRUKEM() {
+  const hasil = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  Logger.log(JSON.stringify(hasil));
+}
+function buatSesiRUKEM_(akun) {
+  const token = Utilities.getUuid();
+
+  const sesi = {
+    id: akun.ID,
+    nama: akun.Nama,
+    jabatan: akun.Jabatan,
+    username: akun.Username
+  };
+
+  CacheService.getScriptCache().put(
+    'RUKEM_SESSION_' + token,
+    JSON.stringify(sesi),
+    21600
+  );
+
+  return token;
+}
+function cekSesiRUKEM_(token) {
+  if (!token) {
+    return {
+      success: false,
+      error: 'Token tidak ditemukan.'
+    };
+  }
+
+  const dataSesi = CacheService
+    .getScriptCache()
+    .get('RUKEM_SESSION_' + token);
+
+  if (!dataSesi) {
+    return {
+      success: false,
+      error: 'Sesi login berakhir. Silakan login kembali.'
+    };
+  }
+
+  return {
+    success: true,
+    pengguna: JSON.parse(dataSesi)
+  };
+}
+function tesSesiRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  if (!hasilLogin.success) {
+    Logger.log('Login gagal: ' + hasilLogin.error);
+    return;
+  }
+
+  const hasilCek = cekSesiRUKEM_(hasilLogin.token);
+
+  Logger.log('Hasil cek sesi: ' + JSON.stringify(hasilCek));
+}
+function tesLoginDoPostRUKEM() {
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'loginPenggunaRUKEM',
+      username: 'admin_uji',
+      password: 'RUKEM123'
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function tesCekSesiDoPostRUKEM() {
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'cekSesiRUKEM',
+      token: hasilLogin.token
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function tesLogoutDoPostRUKEM() {
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'logoutRUKEM',
+      token: hasilLogin.token
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function cekHakAksesRUKEM_(token, hakDiizinkan) {
+  const hasil = cekSesiRUKEM_(token);
+
+  if (!hasil.success) {
+    return hasil;
+  }
+
+  const jabatan = hasil.pengguna.jabatan;
+
+  if (!hakDiizinkan.includes(jabatan)) {
+    return {
+      success: false,
+      error: 'Anda tidak memiliki hak akses.'
+    };
+  }
+
+  return {
+    success: true,
+    pengguna: hasil.pengguna
+  };
+}
+function tesHakAksesRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const hasilAdmin = cekHakAksesRUKEM_(
+    hasilLogin.token,
+    ['Admin Utama']
+  );
+
+  const hasilBendahara = cekHakAksesRUKEM_(
+    hasilLogin.token,
+    ['Bendahara']
+  );
+
+  Logger.log('Akses Admin: ' + JSON.stringify(hasilAdmin));
+  Logger.log('Akses Bendahara: ' + JSON.stringify(hasilBendahara));
+}
+
+function tambahAnggotaRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!data.nama || !data.noKK || !data.alamat || !data.noWA) {
+    throw new Error('Nama, No. KK, alamat, dan No. WA wajib diisi.');
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota');
+
+  const noKKTerdaftar = anggota.some(function(item) {
+    return String(item.No_KK) === String(data.noKK) &&
+      item.Status_Keanggotaan !== 'Dikeluarkan';
+  });
+
+  if (noKKTerdaftar) {
+    throw new Error('Nomor KK sudah terdaftar.');
+  }
+
+  // MEMBUAT NOMOR ANGGOTA OTOMATIS
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    const dataTerbaru = bacaDataRUKEM_('Anggota');
+
+    let nomorTerbesar = 0;
+
+    dataTerbaru.forEach(function(item) {
+      const nomor = String(item.Nomor_Anggota || '');
+      const cocok = nomor.match(/^RUKEM-(\d+)$/);
+
+      if (cocok) {
+        nomorTerbesar = Math.max(
+          nomorTerbesar,
+          Number(cocok[1])
+        );
+      }
+    });
+
+    const nomorAnggota = 'RUKEM-' +
+      String(nomorTerbesar + 1).padStart(4, '0');
+
+    return tambahDataRUKEM_('Anggota', {
+      ID_Anggota: Utilities.getUuid(),
+      Nama_Lengkap: data.nama,
+      No_KK: data.noKK,
+      Alamat: data.alamat,
+      No_WA: "'" + String(data.noWA).trim(),
+      Tanggal_Bergabung: new Date(),
+      Status_Keanggotaan: 'Aktif',
+      Tanggal_Nonaktif: '',
+      Keterangan: data.keterangan || '',
+      Nomor_Anggota: nomorAnggota
+    });
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function tesTambahAnggotaRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'tambahAnggotaRUKEM',
+      token: hasilLogin.token,
+      data: {
+        nama: 'Anggota Uji RUKEM',
+        noKK: 'TEST-RUKEM-001',
+        alamat: 'Perumahan Taman Pesona Rajeg Mulya',
+        noWA: '081234567890',
+        keterangan: 'Data uji'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function getDaftarAnggotaRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota');
+
+  return {
+    success: true,
+    data: anggota
+  };
+}
+function tesDaftarAnggotaRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'getDaftarAnggotaRUKEM',
+      token: hasilLogin.token
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function cariAnggotaRUKEM_(kataKunci, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!kataKunci) {
+    throw new Error('Masukkan nama atau nomor KK.');
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota');
+
+  const hasil = anggota.filter(function(item) {
+    const nama = String(item.Nama_Lengkap || '').toLowerCase();
+    const noKK = String(item.No_KK || '').toLowerCase();
+    const cari = String(kataKunci).toLowerCase();
+
+    return nama.includes(cari) || noKK.includes(cari);
+  });
+
+  return {
+    success: true,
+    data: hasil
+  };
+}
+function tesCariAnggotaRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'cariAnggotaRUKEM',
+      token: hasilLogin.token,
+      kataKunci: 'Anggota Uji'
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function editAnggotaRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!data.id) {
+    throw new Error('ID anggota tidak ditemukan.');
+  }
+
+  const sheet = getSheetRUKEM_('Anggota');
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+
+  const kolomID = headers.indexOf('ID_Anggota');
+
+  if (kolomID === -1) {
+    throw new Error('Kolom ID_Anggota tidak ditemukan.');
+  }
+
+  const baris = values.findIndex(function(row, index) {
+    return index > 0 &&
+      String(row[kolomID]) === String(data.id);
+  });
+
+  if (baris === -1) {
+    throw new Error('Data anggota tidak ditemukan.');
+  }
+
+  const perubahan = {
+    Nama_Lengkap: data.nama,
+    No_KK: data.noKK,
+    Alamat: data.alamat,
+    No_WA: data.noWA,
+    Keterangan: data.keterangan
+  };
+
+  Object.keys(perubahan).forEach(function(namaKolom) {
+    const kolom = headers.indexOf(namaKolom);
+
+    if (kolom !== -1 && perubahan[namaKolom] !== undefined) {
+      sheet.getRange(baris + 1, kolom + 1)
+        .setValue(perubahan[namaKolom]);
+    }
+  });
+
+  return {
+    success: true,
+    pesan: 'Data anggota berhasil diperbarui.'
+  };
+}
+function tesEditAnggotaRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'editAnggotaRUKEM',
+      token: hasilLogin.token,
+      data: {
+        id: '742ca426-be6b-4add-9189-d2cf376b57be',
+        nama: 'Anggota Uji RUKEM',
+        noKK: 'TEST-RUKEM-001',
+        alamat: 'Perumahan Taman Pesona Rajeg Mulya',
+        noWA: '081234567890',
+        keterangan: 'Data uji edit'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function nonaktifkanAnggotaRUKEM_(idAnggota, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idAnggota) {
+    throw new Error('ID anggota tidak ditemukan.');
+  }
+
+  const sheet = getSheetRUKEM_('Anggota');
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+
+  const kolomID = headers.indexOf('ID_Anggota');
+  const kolomStatus = headers.indexOf('Status_Keanggotaan');
+  const kolomTanggal = headers.indexOf('Tanggal_Nonaktif');
+
+  if (kolomID === -1 || kolomStatus === -1 || kolomTanggal === -1) {
+    throw new Error('Kolom data anggota tidak lengkap.');
+  }
+
+  const baris = values.findIndex(function(row, index) {
+    return index > 0 &&
+      String(row[kolomID]) === String(idAnggota);
+  });
+
+  if (baris === -1) {
+    throw new Error('Data anggota tidak ditemukan.');
+  }
+
+  const statusSaatIni = String(values[baris][kolomStatus]);
+
+  if (statusSaatIni === 'Dikeluarkan') {
+    throw new Error('Anggota sudah berstatus Dikeluarkan.');
+  }
+
+  sheet.getRange(baris + 1, kolomStatus + 1)
+    .setValue('Dikeluarkan');
+
+  sheet.getRange(baris + 1, kolomTanggal + 1)
+    .setValue(new Date());
+
+  return {
+    success: true,
+    pesan: 'Anggota berhasil dinonaktifkan.'
+  };
+}
+function tesNonaktifkanAnggotaRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'nonaktifkanAnggotaRUKEM',
+      token: hasilLogin.token,
+      idAnggota: '742ca426-be6b-4add-9189-d2cf376b57be'
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+
+function getRekapIuranRUKEM_(bulan, tahun, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  bulan = Number(bulan);
+  tahun = Number(tahun);
+
+  // Bulan 0 berarti rekap Januari sampai Desember
+  if (
+    !Number.isInteger(bulan) ||
+    bulan < 0 ||
+    bulan > 12 ||
+    !Number.isInteger(tahun) ||
+    tahun < 2000
+  ) {
+    throw new Error('Bulan atau tahun tidak valid.');
+  }
+
+  const dataPengaturanIuran = bacaDataRUKEM_('Pengaturan')
+  .find(function(item) {
+    return String(item.Kunci) === 'iuranBulanan';
+  });
+
+const iuranBulanan = dataPengaturanIuran
+  ? Number(dataPengaturanIuran.Nilai)
+  : 10000;
+
+const targetIuran = bulan === 0
+  ? iuranBulanan * 12
+  : iuranBulanan;
+
+  const anggota = bacaDataRUKEM_('Anggota');
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+  const anggotaAktif = anggota.filter(function(item) {
+    return String(item.Status_Keanggotaan).trim() === 'Aktif';
+  });
+
+  const hasil = anggotaAktif.map(function(item) {
+    const transaksi = pembayaran.filter(function(bayar) {
+      return String(bayar.ID_Anggota) === String(item.ID_Anggota) &&
+        Number(bayar.Tahun) === tahun &&
+        (bulan === 0 || Number(bayar.Bulan) === bulan);
+    });
+
+    const totalBayar = transaksi.reduce(function(total, bayar) {
+      return total + Number(bayar.Jumlah || 0);
+    }, 0);
+
+    return {
+      idAnggota: item.ID_Anggota,
+      nama: item.Nama_Lengkap,
+      noKK: item.No_KK,
+      noWA: item.No_WA,
+      status: totalBayar >= targetIuran ? 'Lunas' : 'Belum Lunas',
+      jumlahBayar: totalBayar,
+      kekurangan: Math.max(0, targetIuran - totalBayar)
+    };
+  });
+
+  const totalPenerimaan = hasil.reduce(function(total, item) {
+    return total + item.jumlahBayar;
+  }, 0);
+
+  const sudahLunas = hasil.filter(function(item) {
+    return item.status === 'Lunas';
+  }).length;
+
+  const belumLunas = hasil.length - sudahLunas;
+
+  return {
+    success: true,
+    bulan: bulan,
+    tahun: tahun,
+    periode: bulan === 0 ? 'Januari - Desember' : bulan,
+    targetIuranPerAnggota: targetIuran,
+    totalAnggota: hasil.length,
+    sudahLunas: sudahLunas,
+    belumLunas: belumLunas,
+    totalPenerimaan: totalPenerimaan,
+    totalTunggakan: hasil.reduce(function(total, item) {
+      return total + item.kekurangan;
+    }, 0),
+    data: hasil
+  };
+}
+
+function tesRekapIuranRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  if (!hasilLogin.success) {
+    throw new Error(
+      hasilLogin.error || 'Login pengujian gagal.'
+    );
+  }
+
+  const hasil = getRekapIuranRUKEM_(
+    0,
+    2026,
+    hasilLogin.token
+  );
+
+  Logger.log(JSON.stringify(hasil));
+}
+
+
+function simpanPembayaranIuranRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const bulan = Number(data.bulan);
+  const tahun = Number(data.tahun);
+  const jumlah = Number(data.jumlah);
+  const jumlahBulan = Number(data.jumlahBulan || 1);
+  const tarifBulanan = 10000;
+
+  if (!data.idAnggota || !data.tanggalBayar) {
+    throw new Error('Lengkapi data anggota dan tanggal pembayaran.');
+  }
+
+  if (!Number.isInteger(bulan) || bulan < 1 || bulan > 12) {
+    throw new Error('Bulan pembayaran tidak valid.');
+  }
+
+  if (!Number.isInteger(tahun) || tahun < 2020) {
+    throw new Error('Tahun pembayaran tidak valid.');
+  }
+
+  if (!Number.isInteger(jumlahBulan) ||
+      jumlahBulan < 1 || jumlahBulan > 12) {
+    throw new Error('Jumlah bulan harus antara 1 sampai 12.');
+  }
+
+  if (!Number.isFinite(jumlah) || jumlah <= 0) {
+    throw new Error('Jumlah pembayaran harus lebih dari nol.');
+  }
+
+  const tanggalBayar = new Date(
+  Number(data.tanggalBayar.substring(0, 4)),
+  Number(data.tanggalBayar.substring(5, 7)) - 1,
+  Number(data.tanggalBayar.substring(8, 10))
+);
+  if (isNaN(tanggalBayar.getTime())) {
+    throw new Error('Tanggal pembayaran tidak valid.');
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota');
+
+  const ditemukan = anggota.find(function(item) {
+    return String(item.ID_Anggota) === String(data.idAnggota);
+  });
+
+  if (!ditemukan) {
+    throw new Error('Anggota tidak ditemukan.');
+  }
+
+  if (String(ditemukan.Status_Keanggotaan).trim() !== 'Aktif') {
+    throw new Error('Anggota tidak berstatus Aktif.');
+  }
+
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
+
+  try {
+    lock.waitLock(10000);
+    lockAcquired = true;
+
+    const riwayat = bacaDataRUKEM_('Pembayaran_Iuran');
+    let sisaPembayaran = jumlah;
+    const alokasi = [];
+
+    for (let i = 0; i < jumlahBulan; i++) {
+      const periode = new Date(tahun, bulan - 1 + i, 1);
+      const bulanPeriode = periode.getMonth() + 1;
+      const tahunPeriode = periode.getFullYear();
+
+      const sudahDibayar = riwayat
+        .filter(function(item) {
+          return (
+            String(item.ID_Anggota) === String(ditemukan.ID_Anggota) &&
+            Number(item.Bulan) === bulanPeriode &&
+            Number(item.Tahun) === tahunPeriode
+          );
+        })
+        .reduce(function(total, item) {
+          return total + Number(item.Jumlah || 0);
+        }, 0);
+
+      const kekurangan = Math.max(
+        0,
+        tarifBulanan - sudahDibayar
+      );
+
+      if (kekurangan <= 0 || sisaPembayaran <= 0) {
+        continue;
+      }
+
+      const jumlahAlokasi = Math.min(
+        kekurangan,
+        sisaPembayaran
+      );
+
+      alokasi.push({
+        bulan: bulanPeriode,
+        tahun: tahunPeriode,
+        jumlah: jumlahAlokasi
+      });
+
+      sisaPembayaran -= jumlahAlokasi;
+    }
+
+    if (sisaPembayaran > 0) {
+      throw new Error(
+        'Jumlah pembayaran melebihi sisa iuran pada periode yang dipilih.'
+      );
+    }
+
+    const sesi = akses.pengguna;
+
+    alokasi.forEach(function(item) {
+      tambahDataRUKEM_('Pembayaran_Iuran', {
+        ID_Pembayaran: Utilities.getUuid(),
+        ID_Anggota: ditemukan.ID_Anggota,
+        Nama_Anggota: ditemukan.Nama_Lengkap,
+        Bulan: item.bulan,
+        Tahun: item.tahun,
+        Tanggal_Bayar: tanggalBayar,
+        Jumlah: item.jumlah,
+        Metode_Pembayaran: data.metodePembayaran || 'Tunai',
+        Dicatat_Oleh: sesi.nama,
+        Keterangan: data.keterangan || ''
+      });
+    });
+
+    // CATAT OTOMATIS PEMASUKAN KE KAS RUKEM
+    tambahDataRUKEM_('Kas_RUKEM', {
+      ID_Transaksi: Utilities.getUuid(),
+      Tanggal: tanggalBayar,
+      Nomor_Transaksi: 'KAS-' + Utilities.getUuid().slice(0, 8).toUpperCase(),
+      Jenis: 'Pemasukan',
+      Kategori: 'Iuran Anggota',
+      Uraian: 'Penerimaan iuran anggota: ' + ditemukan.Nama_Lengkap,
+      Jumlah: jumlah,
+      Sumber: 'Pembayaran Iuran',
+      Dicatat_Oleh: sesi.nama,
+      Keterangan: 'Otomatis dari pembayaran iuran RUKEM.'
+    });
+
+    // BUAT NOMOR DAN CATAT KWITANSI PEMBAYARAN
+    const tahunKwitansi = tanggalBayar.getFullYear();
+    const daftarKwitansi = bacaDataRUKEM_('Kwitansi_Iuran');
+
+    const jumlahKwitansiTahunIni = daftarKwitansi.filter(function(item) {
+      return String(item.Nomor_Kwitansi || '')
+        .startsWith('RUKEM/KWT/' + tahunKwitansi + '/');
+    }).length;
+
+    const nomorKwitansi =
+      'RUKEM/KWT/' + tahunKwitansi + '/' +
+      String(jumlahKwitansiTahunIni + 1).padStart(4, '0');
+
+    const namaBulanKwitansi = [
+      'Januari', 'Februari', 'Maret', 'April',
+      'Mei', 'Juni', 'Juli', 'Agustus',
+      'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const periodeKwitansi = alokasi.map(function(item) {
+      return namaBulanKwitansi[item.bulan - 1] + ' ' + item.tahun;
+    }).join(', ');
+
+    tambahDataRUKEM_('Kwitansi_Iuran', {
+      ID_Kwitansi: Utilities.getUuid(),
+      Nomor_Kwitansi: nomorKwitansi,
+      Tanggal_Bayar: tanggalBayar,
+      ID_Anggota: ditemukan.ID_Anggota,
+      Nama_Anggota: ditemukan.Nama_Lengkap,
+      Periode: periodeKwitansi,
+      Jumlah: jumlah,
+      Metode_Pembayaran: data.metodePembayaran || 'Tunai',
+      Dicatat_Oleh: sesi.nama
+    });
+
+    return {
+  success: true,
+  pesan: 'Pembayaran iuran berhasil disimpan dan dicatat ke Kas RUKEM.',
+  jumlahCatatan: alokasi.length,
+  nomorKwitansi: nomorKwitansi
+};
+
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+}
+
+function tesSimpanPembayaranIuranRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const anggota = bacaDataRUKEM_('Anggota').find(function(item) {
+    return String(item.Status_Keanggotaan).trim() === 'Aktif';
+  });
+
+  if (!anggota) {
+    Logger.log('Tidak ada anggota aktif untuk pengujian.');
+    return;
+  }
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'simpanPembayaranIuranRUKEM',
+      token: hasilLogin.token,
+      data: {
+        idAnggota: anggota.ID_Anggota,
+        bulan: 12,
+        tahun: 2026,
+        tanggalBayar: '2026-12-08',
+        jumlah: 10000,
+        metodePembayaran: 'Tunai',
+        keterangan: 'Pembayaran uji RUKEM'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function getRiwayatPembayaranIuranRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+  pembayaran.sort(function(a, b) {
+    const tanggalA = new Date(a.Tanggal_Bayar).getTime();
+    const tanggalB = new Date(b.Tanggal_Bayar).getTime();
+
+    return tanggalB - tanggalA;
+  });
+
+  return {
+    success: true,
+    totalTransaksi: pembayaran.length,
+    totalPembayaran: pembayaran.reduce(function(total, item) {
+      return total + Number(item.Jumlah || 0);
+    }, 0),
+    data: pembayaran
+  };
+}
+function tesRiwayatPembayaranIuranRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'getRiwayatPembayaranIuranRUKEM',
+      token: hasilLogin.token
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function filterRiwayatPembayaranRUKEM_(filter, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+  const bulan = filter.bulan
+    ? Number(filter.bulan)
+    : null;
+
+  const tahun = filter.tahun
+    ? Number(filter.tahun)
+    : null;
+
+  const nama = String(filter.nama || '')
+    .trim()
+    .toLowerCase();
+
+  const hasil = pembayaran.filter(function(item) {
+    const cocokBulan = !bulan ||
+      Number(item.Bulan) === bulan;
+
+    const cocokTahun = !tahun ||
+      Number(item.Tahun) === tahun;
+
+    const cocokNama = !nama ||
+      String(item.Nama_Anggota || '')
+        .toLowerCase()
+        .includes(nama);
+
+    return cocokBulan && cocokTahun && cocokNama;
+  });
+
+  hasil.sort(function(a, b) {
+    return new Date(b.Tanggal_Bayar) -
+      new Date(a.Tanggal_Bayar);
+  });
+
+  return {
+    success: true,
+    totalTransaksi: hasil.length,
+    totalPembayaran: hasil.reduce(function(total, item) {
+      return total + Number(item.Jumlah || 0);
+    }, 0),
+    data: hasil
+  };
+}
+function tesFilterPembayaranRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'filterRiwayatPembayaranRUKEM',
+      token: hasilLogin.token,
+      filter: {
+        bulan: 12,
+        tahun: 2026,
+        nama: 'Anggota Uji'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function simpanTransaksiKasRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (
+    !data.tanggal ||
+    !data.jenis ||
+    !data.kategori ||
+    !data.uraian ||
+    !data.jumlah
+  ) {
+    throw new Error('Lengkapi seluruh data transaksi kas.');
+  }
+
+  const jenis = String(data.jenis).trim();
+  const jumlah = Number(data.jumlah);
+
+  if (!['Pemasukan', 'Pengeluaran'].includes(jenis)) {
+    throw new Error('Jenis transaksi tidak valid.');
+  }
+
+  if (!Number.isFinite(jumlah) || jumlah <= 0) {
+    throw new Error('Jumlah transaksi harus lebih dari nol.');
+  }
+
+  const tanggal = new Date(data.tanggal);
+
+  if (isNaN(tanggal.getTime())) {
+    throw new Error('Tanggal transaksi tidak valid.');
+  }
+
+  const sesi = akses.pengguna;
+
+  const hasil = tambahDataRUKEM_('Kas_RUKEM', {
+    ID_Transaksi: Utilities.getUuid(),
+    Tanggal: tanggal,
+    Nomor_Transaksi: 'KAS-' + Utilities.getUuid().slice(0, 8).toUpperCase(),
+    Jenis: jenis,
+    Kategori: String(data.kategori).trim(),
+    Uraian: String(data.uraian).trim(),
+    Jumlah: jumlah,
+    Sumber: data.sumber || '',
+    Dicatat_Oleh: sesi.nama,
+    Keterangan: data.keterangan || ''
+  });
+
+  return {
+    success: true,
+    pesan: 'Transaksi kas berhasil disimpan.'
+  };
+}
+function tesSimpanTransaksiKasRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'simpanTransaksiKasRUKEM',
+      token: hasilLogin.token,
+      data: {
+        tanggal: '2026-12-08',
+        jenis: 'Pemasukan',
+        kategori: 'Sumbangan',
+        uraian: 'Sumbangan uji Kas RUKEM',
+        jumlah: 50000,
+        sumber: 'Donatur',
+        keterangan: 'Transaksi uji sistem'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function getRiwayatKasRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const transaksi = bacaDataRUKEM_('Kas_RUKEM');
+
+  let totalPemasukan = 0;
+  let totalPengeluaran = 0;
+
+  transaksi.forEach(function(item) {
+    const jumlah = Number(item.Jumlah || 0);
+
+    if (item.Jenis === 'Pemasukan') {
+      totalPemasukan += jumlah;
+    } else if (item.Jenis === 'Pengeluaran') {
+      totalPengeluaran += jumlah;
+    }
+  });
+
+  transaksi.sort(function(a, b) {
+    return new Date(b.Tanggal).getTime() -
+      new Date(a.Tanggal).getTime();
+  });
+
+  return {
+    success: true,
+    totalTransaksi: transaksi.length,
+    totalPemasukan: totalPemasukan,
+    totalPengeluaran: totalPengeluaran,
+    saldo: totalPemasukan - totalPengeluaran,
+    data: transaksi
+  };
+}
+
+function getLaporanKeuanganTahunanRUKEM_(tahun, token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  tahun = Number(tahun);
+
+  if (!tahun || tahun < 2000) {
+    throw new Error('Tahun laporan tidak valid.');
+  }
+
+  const transaksi = bacaDataRUKEM_('Kas_RUKEM');
+
+  let totalPemasukan = 0;
+  let totalPengeluaran = 0;
+  let rekapBulanan = [];
+
+  for (let bulan = 1; bulan <= 12; bulan++) {
+    rekapBulanan.push({
+      bulan: bulan,
+      pemasukan: 0,
+      pengeluaran: 0
+    });
+  }
+
+  const dataTahunan = transaksi.filter(function(item) {
+    if (!item.Tanggal) return false;
+
+    const tanggal = new Date(item.Tanggal);
+
+    return !isNaN(tanggal.getTime()) &&
+      tanggal.getFullYear() === tahun;
+  });
+
+  dataTahunan.forEach(function(item) {
+    const tanggal = new Date(item.Tanggal);
+    const bulan = tanggal.getMonth();
+    const jumlah = Number(item.Jumlah || 0);
+
+    if (item.Jenis === 'Pemasukan') {
+      totalPemasukan += jumlah;
+      rekapBulanan[bulan].pemasukan += jumlah;
+
+    } else if (item.Jenis === 'Pengeluaran') {
+      totalPengeluaran += jumlah;
+      rekapBulanan[bulan].pengeluaran += jumlah;
+    }
+  });
+
+  dataTahunan.sort(function(a, b) {
+    return new Date(a.Tanggal).getTime() -
+      new Date(b.Tanggal).getTime();
+  });
+
+  return {
+    success: true,
+    tahun: tahun,
+    totalTransaksi: dataTahunan.length,
+    totalPemasukan: totalPemasukan,
+    totalPengeluaran: totalPengeluaran,
+    saldoBersih: totalPemasukan - totalPengeluaran,
+    rekapBulanan: rekapBulanan,
+    data: dataTahunan
+  };
+}
+
+function tesRiwayatKasRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'getRiwayatKasRUKEM',
+      token: hasilLogin.token
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+
+function simpanSantunanRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (
+    !data.idAnggota ||
+    !data.tanggalMeninggal ||
+    !data.namaPenerima ||
+    !data.hubunganPenerima ||
+    !data.noWAPenerima ||
+    !data.tanggalPenyerahan
+  ) {
+    throw new Error('Lengkapi seluruh data santunan.');
+  }
+
+  const tanggalMeninggal = new Date(data.tanggalMeninggal);
+  const tanggalPenyerahan = new Date(data.tanggalPenyerahan);
+
+  if (
+    isNaN(tanggalMeninggal.getTime()) ||
+    isNaN(tanggalPenyerahan.getTime())
+  ) {
+    throw new Error('Tanggal santunan tidak valid.');
+  }
+
+  const jumlah = 2500000;
+  const lock = LockService.getScriptLock();
+
+  lock.waitLock(30000);
+
+  let barisSantunan = null;
+
+  try {
+    const anggota = bacaDataRUKEM_('Anggota');
+
+    const ditemukan = anggota.find(function(item) {
+      return String(item.ID_Anggota) === String(data.idAnggota);
+    });
+
+    if (!ditemukan) {
+      throw new Error('Data anggota tidak ditemukan.');
+    }
+
+    const santunanLama = bacaDataRUKEM_('Santunan');
+
+    const sudahAda = santunanLama.some(function(item) {
+      return String(item.ID_Anggota) === String(data.idAnggota) &&
+        String(item.Status).trim() === 'Diserahkan';
+    });
+
+    if (sudahAda) {
+      throw new Error(
+        'Santunan untuk anggota ini sudah tercatat diserahkan.'
+      );
+    }
+
+    const idSantunan = Utilities.getUuid();
+    const idTransaksi = Utilities.getUuid();
+    const nomorTransaksi = 'KAS-' + idTransaksi.substring(0, 8).toUpperCase();
+
+    const hasilSantunan = tambahDataRUKEM_('Santunan', {
+      ID_Santunan: idSantunan,
+      ID_Anggota: ditemukan.ID_Anggota,
+      Nama_Anggota: ditemukan.Nama_Lengkap,
+      Tanggal_Meninggal: tanggalMeninggal,
+      Nama_Penerima: String(data.namaPenerima).trim(),
+      Hubungan_Penerima: String(data.hubunganPenerima).trim(),
+      No_WA_Penerima: String(data.noWAPenerima).trim(),
+      Jumlah_Santunan: jumlah,
+      Tanggal_Penyerahan: tanggalPenyerahan,
+      Diserahkan_Oleh: akses.pengguna.nama,
+      Status: 'Diserahkan',
+      Keterangan: data.keterangan || ''
+    });
+
+    if (!hasilSantunan.success) {
+      throw new Error('Gagal menyimpan data santunan.');
+    }
+
+    barisSantunan = getSheetRUKEM_('Santunan').getLastRow();
+
+    try {
+      tambahDataRUKEM_('Kas_RUKEM', {
+        ID_Transaksi: idTransaksi,
+        Tanggal: tanggalPenyerahan,
+        Nomor_Transaksi: nomorTransaksi,
+        Jenis: 'Pengeluaran',
+        Kategori: 'Santunan Kematian',
+        Uraian: 'Penyerahan santunan anggota: ' + ditemukan.Nama_Lengkap,
+        Jumlah: jumlah,
+        Sumber: 'Dana RUKEM',
+        Dicatat_Oleh: akses.pengguna.nama,
+        Keterangan: 'Otomatis dari penyerahan santunan ID: ' + idSantunan
+      });
+
+    } catch (errorKas) {
+      getSheetRUKEM_('Santunan').deleteRow(barisSantunan);
+      barisSantunan = null;
+      throw errorKas;
+    }
+
+    return {
+      success: true,
+      pesan: 'Santunan berhasil disimpan dan otomatis dicatat sebagai pengeluaran kas.',
+      jumlahSantunan: jumlah,
+      idSantunan: idSantunan,
+      idTransaksiKas: idTransaksi
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+function simpanPengajuanSantunanRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!data.idAnggota || !data.tanggalMeninggal) {
+    throw new Error('Pilih anggota dan isi tanggal meninggal.');
+  }
+
+  const tanggalMeninggal = new Date(data.tanggalMeninggal);
+
+  if (isNaN(tanggalMeninggal.getTime())) {
+    throw new Error('Tanggal meninggal tidak valid.');
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota');
+
+  const ditemukan = anggota.find(function(item) {
+    return String(item.ID_Anggota) === String(data.idAnggota);
+  });
+
+  if (!ditemukan) {
+    throw new Error('Data anggota tidak ditemukan.');
+  }
+
+  const santunanLama = bacaDataRUKEM_('Santunan');
+
+  const sudahDiserahkan = santunanLama.some(function(item) {
+    return String(item.ID_Anggota) === String(data.idAnggota) &&
+      String(item.Status).trim() === 'Diserahkan';
+  });
+
+  if (sudahDiserahkan) {
+    throw new Error('Santunan untuk anggota ini sudah pernah diserahkan.');
+  }
+
+  const pengajuanLama = bacaDataRUKEM_('Pengajuan_Santunan');
+
+  const sudahDiajukan = pengajuanLama.some(function(item) {
+    return String(item.ID_Anggota) === String(data.idAnggota) &&
+      ['Menunggu Verifikasi', 'Disetujui'].includes(
+        String(item.Status).trim()
+      );
+  });
+
+  if (sudahDiajukan) {
+    throw new Error('Pengajuan santunan anggota ini masih tercatat.');
+  }
+
+  tambahDataRUKEM_('Pengajuan_Santunan', {
+    ID_Pengajuan: Utilities.getUuid(),
+    ID_Anggota: ditemukan.ID_Anggota,
+    Nama_Anggota: ditemukan.Nama_Lengkap,
+    Tanggal_Meninggal: tanggalMeninggal,
+    Nama_Pemohon: akses.pengguna.nama,
+    Hubungan_Pemohon: 'Bendahara RUKEM',
+    No_WA_Pemohon: '',
+    Tanggal_Pengajuan: new Date(),
+    Status: 'Menunggu Verifikasi',
+    Diverifikasi_Oleh: '',
+    Tanggal_Verifikasi: '',
+    Alasan_Penolakan: '',
+    Keterangan: data.keterangan || ''
+  });
+
+  return {
+    success: true,
+    pesan: 'Pengajuan santunan berhasil disimpan dan menunggu verifikasi.'
+  };
+}
+
+function tesSimpanSantunanRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const anggota = bacaDataRUKEM_('Anggota').find(function(item) {
+    return String(item.Status_Keanggotaan).trim() === 'Aktif';
+  });
+
+  if (!anggota) {
+    Logger.log('Tidak ada anggota aktif untuk pengujian.');
+    return;
+  }
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'simpanSantunanRUKEM',
+      token: hasilLogin.token,
+      data: {
+        idAnggota: anggota.ID_Anggota,
+        tanggalMeninggal: '2026-12-07',
+        namaPenerima: 'Penerima Uji RUKEM',
+        hubunganPenerima: 'Keluarga',
+        noWAPenerima: '081234567890',
+        tanggalPenyerahan: '2026-12-08',
+        keterangan: 'Data uji santunan'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function getRiwayatSantunanRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const santunan = bacaDataRUKEM_('Santunan');
+
+  santunan.sort(function(a, b) {
+    return new Date(b.Tanggal_Penyerahan).getTime() -
+      new Date(a.Tanggal_Penyerahan).getTime();
+  });
+
+  const sudahDiserahkan = santunan.filter(function(item) {
+    return String(item.Status).trim() === 'Diserahkan';
+  });
+
+  const totalDana = sudahDiserahkan.reduce(function(total, item) {
+    return total + Number(item.Jumlah_Santunan || 0);
+  }, 0);
+
+  return {
+    success: true,
+    totalCatatan: santunan.length,
+    totalSantunanDiserahkan: sudahDiserahkan.length,
+    totalDanaDiserahkan: totalDana,
+    data: santunan
+  };
+}
+function tesRiwayatSantunanRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'getRiwayatSantunanRUKEM',
+      token: hasilLogin.token
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+function tesSimpanSantunanOtomatisRUKEM() {
+  const hasilLogin = loginPenggunaRUKEM_(
+    'admin_uji',
+    'RUKEM123'
+  );
+
+  const url = 'https://script.google.com/macros/s/AKfycbxfquK_5VjkxiPn8o4ADHEFGjb03XC1GRM3giUrHhTGzO1B1TJWqBT0JF630tTxaYukoQ/exec';
+
+  const response = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      action: 'simpanSantunanRUKEM',
+      token: hasilLogin.token,
+      data: {
+        idAnggota: 'TEST-RUKEM-003',
+        tanggalMeninggal: '2026-12-08',
+        namaPenerima: 'Penerima Uji Otomatis',
+        hubunganPenerima: 'Keluarga',
+        noWAPenerima: '081234567891',
+        tanggalPenyerahan: '2026-12-08',
+        keterangan: 'Uji otomatis pencatatan pengeluaran kas'
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  Logger.log(response.getContentText());
+}
+
+function ubahStatusAnggotaRUKEM_(idAnggota, statusBaru, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idAnggota) {
+    throw new Error('ID anggota tidak ditemukan.');
+  }
+
+  if (!['Aktif', 'Nonaktif'].includes(statusBaru)) {
+    throw new Error('Status anggota tidak valid.');
+  }
+
+  const sheet = getSheetRUKEM_('Anggota');
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0];
+
+  const kolomID = headers.indexOf('ID_Anggota');
+  const kolomStatus = headers.indexOf('Status_Keanggotaan');
+  const kolomTanggal = headers.indexOf('Tanggal_Nonaktif');
+
+  if (kolomID === -1 || kolomStatus === -1) {
+    throw new Error('Kolom anggota tidak ditemukan.');
+  }
+
+  const baris = values.findIndex(function(row, index) {
+    return index > 0 &&
+      String(row[kolomID]) === String(idAnggota);
+  });
+
+  if (baris === -1) {
+    throw new Error('Data anggota tidak ditemukan.');
+  }
+
+  const statusLama = String(values[baris][kolomStatus]);
+
+  if (statusLama === 'Dikeluarkan') {
+    throw new Error('Anggota yang sudah dikeluarkan tidak dapat diaktifkan kembali.');
+  }
+
+  sheet.getRange(baris + 1, kolomStatus + 1)
+    .setValue(statusBaru);
+
+  if (kolomTanggal !== -1) {
+    sheet.getRange(baris + 1, kolomTanggal + 1)
+      .setValue(statusBaru === 'Nonaktif' ? new Date() : '');
+  }
+
+  return {
+    success: true,
+    pesan: 'Status anggota berhasil diubah menjadi ' + statusBaru
+  };
+}
+
+function catatAktivitasRUKEM_(token, aktivitas, modul, keterangan) {
+
+  try {
+    const sesi = cekSesiRUKEM_(token);
+
+    if (!sesi.success) {
+      return;
+    }
+
+    const db = getDatabaseRUKEM_();
+    const sheet = db.getSheetByName('Log_Aktivitas');
+
+    if (!sheet) {
+      return;
+    }
+
+    const pengguna = sesi.pengguna;
+
+    sheet.appendRow([
+      Utilities.getUuid(),
+      new Date(),
+      pengguna.id,
+      pengguna.nama,
+      aktivitas,
+      modul,
+      keterangan || ''
+    ]);
+
+  } catch (error) {
+    Logger.log('Gagal mencatat aktivitas: ' + error.message);
+  }
+}
+function getLogAktivitasRUKEM_(token) {
+
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    return akses;
+  }
+
+  const db = getDatabaseRUKEM_();
+  const sheet = db.getSheetByName('Log_Aktivitas');
+
+  if (!sheet) {
+    throw new Error('Sheet Log_Aktivitas tidak ditemukan.');
+  }
+
+  const data = sheet.getDataRange().getValues();
+
+  if (data.length < 2) {
+    return {
+      success: true,
+      data: []
+    };
+  }
+
+  const daftar = data.slice(1).reverse().map(row => ({
+    id: row[0],
+    waktu: row[1] instanceof Date
+      ? Utilities.formatDate(
+          row[1],
+          'Asia/Jakarta',
+          'dd/MM/yyyy HH:mm:ss'
+        )
+      : row[1],
+    idPengguna: row[2],
+    namaPengguna: row[3],
+    aktivitas: row[4],
+    modul: row[5],
+    keterangan: row[6]
+  }));
+
+  return {
+    success: true,
+    data: daftar
+  };
+}
+
+function tambahTanggunganRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!data.idAnggota || !data.nama || !data.hubungan) {
+    throw new Error(
+      'ID anggota, nama tanggungan, dan hubungan keluarga wajib diisi.'
+    );
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota');
+
+  const anggotaTerdaftar = anggota.find(function(item) {
+    return String(item.ID_Anggota) === String(data.idAnggota) &&
+      item.Status_Keanggotaan === 'Aktif';
+  });
+
+  if (!anggotaTerdaftar) {
+    throw new Error('Anggota utama tidak ditemukan atau tidak aktif.');
+  }
+
+  return tambahDataRUKEM_('Tanggungan_Anggota', {
+    ID_Tanggungan: Utilities.getUuid(),
+    ID_Anggota: data.idAnggota,
+    Nama_Tanggungan: data.nama,
+    Hubungan_Keluarga: data.hubungan,
+    Jenis_Kelamin: data.jenisKelamin || '',
+    Tanggal_Lahir: data.tanggalLahir || '',
+    Status_Tanggungan: 'Aktif',
+    Keterangan: data.keterangan || ''
+  });
+}
+
+function getTanggunganAnggotaRUKEM_(idAnggota, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Petugas', 'Bendahara', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idAnggota) {
+    throw new Error('ID anggota wajib diisi.');
+  }
+
+  const tanggungan = bacaDataRUKEM_('Tanggungan_Anggota');
+
+  const hasil = tanggungan.filter(function(item) {
+    return String(item.ID_Anggota) === String(idAnggota);
+  });
+
+  return {
+    success: true,
+    data: hasil
+  };
+}
+function hapusAnggotaRUKEM_(idAnggota, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idAnggota) {
+    throw new Error('ID anggota tidak ditemukan.');
+  }
+
+  // Periksa data anggota
+  const sheetAnggota = getSheetRUKEM_('Anggota');
+  const dataAnggota = sheetAnggota.getDataRange().getValues();
+  const headerAnggota = dataAnggota[0];
+
+  const kolomID = headerAnggota.indexOf('ID_Anggota');
+
+  const baris = dataAnggota.findIndex(function(row, index) {
+    return index > 0 &&
+      String(row[kolomID]) === String(idAnggota);
+  });
+
+  if (baris === -1) {
+    throw new Error('Data anggota tidak ditemukan.');
+  }
+
+  // Periksa riwayat pembayaran
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+  const punyaPembayaran = pembayaran.some(function(item) {
+    return String(item.ID_Anggota) === String(idAnggota);
+  });
+
+  // Periksa data tanggungan
+  const tanggungan = bacaDataRUKEM_('Tanggungan_Anggota');
+
+  const punyaTanggungan = tanggungan.some(function(item) {
+    return String(item.ID_Anggota) === String(idAnggota);
+  });
+
+  if (punyaPembayaran || punyaTanggungan) {
+    throw new Error(
+      'Anggota tidak dapat dihapus permanen karena masih memiliki ' +
+      (punyaPembayaran && punyaTanggungan
+        ? 'riwayat pembayaran dan tanggungan.'
+        : punyaPembayaran
+          ? 'riwayat pembayaran.'
+          : 'data tanggungan.') +
+      ' Silakan ubah status menjadi Nonaktif.'
+    );
+  }
+
+  // Hapus anggota jika tidak memiliki riwayat dan tanggungan
+  sheetAnggota.deleteRow(baris + 1);
+
+  return {
+    success: true,
+    pesan: 'Data anggota berhasil dihapus permanen.'
+  };
+}
+
+function getIdentitasRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Petugas', 'Bendahara', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const pengaturan = bacaDataRUKEM_('Pengaturan');
+
+  const hasil = {};
+
+  pengaturan.forEach(function(item) {
+    hasil[item.Kunci] = item.Nilai || '';
+  });
+
+  return {
+    success: true,
+    data: {
+      namaOrganisasi: hasil.namaOrganisasi || 'RUKUN KEMATIAN SHIRATIM MUSTAQIM (RUKEM)',
+      alamatOrganisasi: hasil.alamatOrganisasi || '',
+      wilayahOrganisasi: hasil.wilayahOrganisasi || '',
+      ketua: hasil.ketua || '',
+      sekretaris: hasil.sekretaris || '',
+      bendahara: hasil.bendahara || ''
+    }
+  };
+}
+
+function simpanIdentitasRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const sheet = getSheetRUKEM_('Pengaturan');
+
+  const pengaturan = [
+    ['namaOrganisasi', data.namaOrganisasi, 'Nama organisasi'],
+    ['alamatOrganisasi', data.alamatOrganisasi, 'Alamat organisasi'],
+    ['wilayahOrganisasi', data.wilayahOrganisasi, 'Wilayah organisasi'],
+    ['ketua', data.ketua, 'Nama ketua'],
+    ['sekretaris', data.sekretaris, 'Nama sekretaris'],
+    ['bendahara', data.bendahara, 'Nama bendahara']
+  ];
+
+  pengaturan.forEach(function(item) {
+    const dataSheet = sheet.getDataRange().getValues();
+
+    const baris = dataSheet.findIndex(function(row, index) {
+      return index > 0 && String(row[0]) === item[0];
+    });
+
+    if (baris === -1) {
+      sheet.appendRow(item);
+    } else {
+      sheet.getRange(baris + 1, 2).setValue(item[1] || '');
+      sheet.getRange(baris + 1, 3).setValue(item[2]);
+    }
+  });
+
+  return {
+    success: true,
+    pesan: 'Identitas RUKEM berhasil disimpan.'
+  };
+}
+
+function getPengaturanIuranRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Petugas', 'Bendahara', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const pengaturan = bacaDataRUKEM_('Pengaturan');
+
+  const dataIuran = pengaturan.find(function(item) {
+    return item.Kunci === 'iuranBulanan';
+  });
+
+  return {
+    success: true,
+    data: {
+      iuranBulanan: dataIuran
+        ? Number(dataIuran.Nilai)
+        : 10000
+    }
+  };
+}
+
+function simpanPengaturanIuranRUKEM_(nominal, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const jumlah = Number(nominal);
+
+  if (!Number.isFinite(jumlah) || jumlah <= 0) {
+    throw new Error('Nominal iuran harus lebih besar dari nol.');
+  }
+
+  const sheet = getSheetRUKEM_('Pengaturan');
+  const dataSheet = sheet.getDataRange().getValues();
+
+  const baris = dataSheet.findIndex(function(row, index) {
+    return index > 0 && String(row[0]) === 'iuranBulanan';
+  });
+
+  if (baris === -1) {
+    sheet.appendRow([
+      'iuranBulanan',
+      jumlah,
+      'Nominal iuran bulanan per KK'
+    ]);
+  } else {
+    sheet.getRange(baris + 1, 2).setValue(jumlah);
+    sheet.getRange(baris + 1, 3)
+      .setValue('Nominal iuran bulanan per KK');
+  }
+
+  return {
+    success: true,
+    pesan: 'Pengaturan iuran berhasil disimpan.'
+  };
+}
+
+function getDaftarPeringatanIuranRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota').filter(function(item) {
+    return item.Status_Keanggotaan === 'Aktif';
+  });
+
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+  const pengaturan = bacaDataRUKEM_('Pengaturan').find(function(item) {
+    return String(item.Kunci) === 'iuranBulanan';
+  });
+
+  const iuranBulanan = pengaturan
+    ? Number(pengaturan.Nilai)
+    : 10000;
+
+  const sekarang = new Date();
+  const bulanSekarang = sekarang.getMonth() + 1;
+  const tahunSekarang = sekarang.getFullYear();
+
+  const hasil = [];
+
+  anggota.forEach(function(item) {
+    const tanggalBergabung = item.Tanggal_Bergabung
+      ? new Date(item.Tanggal_Bergabung)
+      : null;
+
+    let bulanMulai = tanggalBergabung
+      ? tanggalBergabung.getFullYear() * 12 +
+        tanggalBergabung.getMonth()
+      : tahunSekarang * 12 + bulanSekarang - 1;
+
+    const periodeSekarang =
+      tahunSekarang * 12 + bulanSekarang - 1;
+
+    let jumlahTunggakan = 0;
+    let totalTunggakan = 0;
+    const periodeTunggakan = [];
+
+    for (let periode = bulanMulai; periode <= periodeSekarang; periode++) {
+      const tahun = Math.floor(periode / 12);
+      const bulan = periode % 12 + 1;
+
+      const totalBayar = pembayaran
+        .filter(function(bayar) {
+          return String(bayar.ID_Anggota) === String(item.ID_Anggota) &&
+            Number(bayar.Bulan) === bulan &&
+            Number(bayar.Tahun) === tahun;
+        })
+        .reduce(function(total, bayar) {
+          return total + Number(bayar.Jumlah || 0);
+        }, 0);
+
+      const kekurangan = Math.max(0, iuranBulanan - totalBayar);
+
+      if (kekurangan > 0) {
+        jumlahTunggakan++;
+        totalTunggakan += kekurangan;
+
+        periodeTunggakan.push({
+          bulan: bulan,
+          tahun: tahun,
+          kekurangan: kekurangan
+        });
+      }
+    }
+
+    if (jumlahTunggakan >= 3) {
+      hasil.push({
+        idAnggota: item.ID_Anggota,
+        nama: item.Nama_Lengkap,
+        noKK: item.No_KK,
+        noWA: item.No_WA,
+        jumlahTunggakan: jumlahTunggakan,
+        totalTunggakan: totalTunggakan,
+        periodeTunggakan: periodeTunggakan
+      });
+    }
+  });
+
+  return {
+    success: true,
+    data: hasil
+  };
+}
+
+function catatLogWhatsAppRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const sheet = getSheetRUKEM_('Log_WhatsApp');
+
+  sheet.appendRow([
+    Utilities.getUuid(),
+    new Date(),
+    data.idAnggota || '',
+    data.namaAnggota || '',
+    data.noWA || '',
+    data.jenisPesan || '',
+    data.periode || '',
+    data.statusPengiriman || 'Disiapkan',
+    data.pesan || '',
+    data.error || ''
+  ]);
+
+  return {
+    success: true,
+    pesan: 'Riwayat WhatsApp berhasil dicatat.'
+  };
+}
+
+function tandaiLogWhatsAppTerkirimRUKEM_(idLogWA, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idLogWA) {
+    throw new Error('ID log WhatsApp tidak ditemukan.');
+  }
+
+  const sheet = getSheetRUKEM_('Log_WhatsApp');
+  const data = sheet.getDataRange().getValues();
+
+  const kolomID = data[0].indexOf('ID_Log_WA');
+  const kolomStatus = data[0].indexOf('Status_Pengiriman');
+
+  if (kolomID === -1 || kolomStatus === -1) {
+    throw new Error('Kolom ID_Log_WA atau Status_Pengiriman tidak ditemukan.');
+  }
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][kolomID]) === String(idLogWA)) {
+      sheet.getRange(i + 1, kolomStatus + 1).setValue('Terkirim');
+
+      return {
+        success: true,
+        pesan: 'Status WhatsApp berhasil diubah menjadi Terkirim.'
+      };
+    }
+  }
+
+  throw new Error('Riwayat WhatsApp tidak ditemukan.');
+}
+
+
+function getLogWhatsAppRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const data = bacaDataRUKEM_('Log_WhatsApp');
+
+  data.reverse();
+
+  return {
+    success: true,
+    data: data
+  };
+}
+
+function getDaftarPeringatanTerakhirRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const anggota = bacaDataRUKEM_('Anggota').filter(function(item) {
+    return item.Status_Keanggotaan === 'Aktif';
+  });
+
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+  const logWhatsApp = bacaDataRUKEM_('Log_WhatsApp');
+
+  const pengaturan = bacaDataRUKEM_('Pengaturan').find(function(item) {
+    return String(item.Kunci) === 'iuranBulanan';
+  });
+
+  const iuranBulanan = pengaturan
+    ? Number(pengaturan.Nilai)
+    : 10000;
+
+  const sekarang = new Date();
+  const hasil = [];
+
+  anggota.forEach(function(item) {
+    const logPertama = logWhatsApp
+      .filter(function(log) {
+        return String(log.ID_Anggota) === String(item.ID_Anggota) &&
+          log.Jenis_Pesan === 'Pengingat Pertama' &&
+          log.Status_Pengiriman === 'Terkirim';
+      })
+      .sort(function(a, b) {
+        return new Date(a.Waktu) - new Date(b.Waktu);
+      })[0];
+
+    if (!logPertama || !logPertama.Waktu) {
+      return;
+    }
+
+    // Cegah pengiriman peringatan terakhir berulang
+    const sudahAdaPeringatanTerakhir = logWhatsApp.some(function(log) {
+      return String(log.ID_Anggota) === String(item.ID_Anggota) &&
+        log.Jenis_Pesan === 'Peringatan Terakhir' &&
+        (
+          log.Status_Pengiriman === 'Disiapkan' ||
+          log.Status_Pengiriman === 'Terkirim'
+        );
+    });
+
+    if (sudahAdaPeringatanTerakhir) {
+      return;
+    }
+
+    const tanggalPeringatan = new Date(logPertama.Waktu);
+    const batasPeringatan = new Date(tanggalPeringatan);
+
+    batasPeringatan.setDate(batasPeringatan.getDate() + 30);
+
+    if (sekarang < batasPeringatan) {
+      return;
+    }
+
+    const tanggalBergabung = item.Tanggal_Bergabung
+      ? new Date(item.Tanggal_Bergabung)
+      : null;
+
+    const bulanMulai = tanggalBergabung
+      ? tanggalBergabung.getFullYear() * 12 +
+        tanggalBergabung.getMonth()
+      : sekarang.getFullYear() * 12 + sekarang.getMonth();
+
+    const periodeSekarang =
+      sekarang.getFullYear() * 12 + sekarang.getMonth();
+
+    let jumlahTunggakan = 0;
+    let totalTunggakan = 0;
+    const periodeTunggakan = [];
+
+    for (let periode = bulanMulai; periode <= periodeSekarang; periode++) {
+      const tahun = Math.floor(periode / 12);
+      const bulan = periode % 12 + 1;
+
+      const totalBayar = pembayaran
+        .filter(function(bayar) {
+          return String(bayar.ID_Anggota) === String(item.ID_Anggota) &&
+            Number(bayar.Bulan) === bulan &&
+            Number(bayar.Tahun) === tahun;
+        })
+        .reduce(function(total, bayar) {
+          return total + Number(bayar.Jumlah || 0);
+        }, 0);
+
+      const kekurangan = Math.max(0, iuranBulanan - totalBayar);
+
+      if (kekurangan > 0) {
+        jumlahTunggakan++;
+        totalTunggakan += kekurangan;
+
+        periodeTunggakan.push({
+          bulan: bulan,
+          tahun: tahun,
+          kekurangan: kekurangan
+        });
+      }
+    }
+
+    if (jumlahTunggakan >= 3) {
+      hasil.push({
+        idAnggota: item.ID_Anggota,
+        nama: item.Nama_Lengkap,
+        noKK: item.No_KK,
+        noWA: item.No_WA,
+        jumlahTunggakan: jumlahTunggakan,
+        totalTunggakan: totalTunggakan,
+        periodeTunggakan: periodeTunggakan,
+        tanggalPeringatanPertama: tanggalPeringatan
+      });
+    }
+  });
+
+  return {
+    success: true,
+    data: hasil
+  };
+}
+
+function getRekapIuranTahunanGrupRUKEM_(tahun, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara', 'Petugas', 'Viewer']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  tahun = Number(tahun);
+
+  if (!Number.isInteger(tahun) || tahun < 2000) {
+    throw new Error('Tahun tidak valid.');
+  }
+
+  const pengaturan = bacaDataRUKEM_('Pengaturan').find(function(item) {
+    return String(item.Kunci) === 'iuranBulanan';
+  });
+
+  const iuranBulanan = pengaturan
+    ? Number(pengaturan.Nilai)
+    : 10000;
+
+  const anggota = bacaDataRUKEM_('Anggota');
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+  const hasil = anggota
+    .filter(function(item) {
+      return String(item.Status_Keanggotaan).trim() === 'Aktif';
+    })
+    .map(function(item) {
+      const tanggalBergabung = item.Tanggal_Bergabung
+        ? new Date(item.Tanggal_Bergabung)
+        : null;
+
+      const bulanBergabung = tanggalBergabung
+        ? tanggalBergabung.getFullYear() * 12 +
+          tanggalBergabung.getMonth() + 1
+        : tahun * 12 + 1;
+
+      const statusBulanan = [];
+
+      for (let bulan = 1; bulan <= 12; bulan++) {
+        const periode = tahun * 12 + bulan;
+
+        if (periode < bulanBergabung) {
+          statusBulanan.push('-');
+          continue;
+        }
+
+        const totalBayar = pembayaran
+          .filter(function(bayar) {
+            return String(bayar.ID_Anggota) ===
+                String(item.ID_Anggota) &&
+              Number(bayar.Tahun) === tahun &&
+              Number(bayar.Bulan) === bulan;
+          })
+          .reduce(function(total, bayar) {
+            return total + Number(bayar.Jumlah || 0);
+          }, 0);
+
+        statusBulanan.push(
+          totalBayar >= iuranBulanan
+            ? 'LUNAS'
+            : 'BELUM LUNAS'
+        );
+      }
+
+      return {
+        nama: item.Nama_Lengkap,
+        statusBulanan: statusBulanan
+      };
+    });
+
+  return {
+    success: true,
+    tahun: tahun,
+    data: hasil
+  };
+}
+
+function lengkapiNomorAnggotaRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    const sheet = getSheetRUKEM_('Anggota');
+    const data = bacaDataRUKEM_('Anggota');
+
+    let nomorTerbesar = 0;
+
+    data.forEach(function(item) {
+      const cocok = String(item.Nomor_Anggota || '')
+        .match(/^RUKEM-(\d+)$/);
+
+      if (cocok) {
+        nomorTerbesar = Math.max(
+          nomorTerbesar,
+          Number(cocok[1])
+        );
+      }
+    });
+
+    const kolomNomor = sheet
+      .getRange(1, 1, 1, sheet.getLastColumn())
+      .getValues()[0]
+      .indexOf('Nomor_Anggota') + 1;
+
+    if (kolomNomor === 0) {
+      throw new Error('Kolom Nomor_Anggota tidak ditemukan.');
+    }
+
+    let jumlahDiisi = 0;
+
+    data.forEach(function(item, index) {
+      if (!String(item.Nomor_Anggota || '').trim()) {
+        nomorTerbesar++;
+
+        const nomorBaru = 'RUKEM-' +
+          String(nomorTerbesar).padStart(4, '0');
+
+        sheet.getRange(index + 2, kolomNomor)
+          .setValue(nomorBaru);
+
+        jumlahDiisi++;
+      }
+    });
+
+    return {
+      success: true,
+      pesan: jumlahDiisi +
+        ' nomor anggota berhasil dilengkapi.'
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getDataTransparansiPublikRUKEM_() {
+  const pengaturan = bacaDataRUKEM_('Pengaturan');
+
+  const identitas = {};
+
+  pengaturan.forEach(function(item) {
+    identitas[item.Kunci] = item.Nilai || '';
+  });
+
+  // DATA KAS
+  const transaksiKas = bacaDataRUKEM_('Kas_RUKEM');
+
+  let totalPemasukan = 0;
+  let totalPengeluaran = 0;
+
+  transaksiKas.forEach(function(item) {
+    const jumlah = Number(item.Jumlah || 0);
+
+    if (item.Jenis === 'Pemasukan') {
+      totalPemasukan += jumlah;
+    } else if (item.Jenis === 'Pengeluaran') {
+      totalPengeluaran += jumlah;
+    }
+  });
+
+  // DATA SANTUNAN
+  const santunan = bacaDataRUKEM_('Santunan');
+
+  const santunanDiserahkan = santunan.filter(function(item) {
+    return String(item.Status).trim() === 'Diserahkan';
+  });
+
+  const totalDanaSantunan = santunanDiserahkan.reduce(function(total, item) {
+    return total + Number(item.Jumlah_Santunan || 0);
+  }, 0);
+
+  // DATA IURAN DAN TUNGGAKAN
+  const anggota = bacaDataRUKEM_('Anggota').filter(function(item) {
+    return String(item.Status_Keanggotaan).trim() === 'Aktif';
+  });
+
+  const pembayaran = bacaDataRUKEM_('Pembayaran_Iuran');
+
+// REKAP PENERIMAAN IURAN BULANAN
+const rekapPenerimaanIuran = {};
+
+pembayaran.forEach(function(item) {
+  const bulan = Number(item.Bulan);
+  const tahun = Number(item.Tahun);
+  const jumlah = Number(item.Jumlah || 0);
+
+  if (!bulan || !tahun || jumlah <= 0) {
+    return;
+  }
+
+  const periode = tahun + '-' + String(bulan).padStart(2, '0');
+
+  if (!rekapPenerimaanIuran[periode]) {
+    rekapPenerimaanIuran[periode] = {
+      bulan: bulan,
+      tahun: tahun,
+      totalPenerimaan: 0
+    };
+  }
+
+  rekapPenerimaanIuran[periode].totalPenerimaan += jumlah;
+});
+
+const dataPenerimaanBulanan = Object.keys(rekapPenerimaanIuran)
+  .sort()
+  .map(function(periode) {
+    return rekapPenerimaanIuran[periode];
+  });
+
+  const pengaturanIuran = pengaturan.find(function(item) {
+    return String(item.Kunci) === 'iuranBulanan';
+  });
+
+  const iuranBulanan = pengaturanIuran
+    ? Number(pengaturanIuran.Nilai)
+    : 10000;
+
+  const sekarang = new Date();
+  const bulanSekarang = sekarang.getMonth() + 1;
+  const tahunSekarang = sekarang.getFullYear();
+
+  const dataTunggakan = [];
+
+  anggota.forEach(function(item) {
+    const tanggalBergabung = item.Tanggal_Bergabung
+      ? new Date(item.Tanggal_Bergabung)
+      : null;
+
+    const bulanMulai = tanggalBergabung
+      ? tanggalBergabung.getFullYear() * 12 +
+        tanggalBergabung.getMonth()
+      : tahunSekarang * 12 + bulanSekarang - 1;
+
+    const periodeSekarang =
+      tahunSekarang * 12 + bulanSekarang - 1;
+
+    let jumlahTunggakan = 0;
+    let totalTunggakan = 0;
+
+    for (let periode = bulanMulai; periode <= periodeSekarang; periode++) {
+      const tahun = Math.floor(periode / 12);
+      const bulan = periode % 12 + 1;
+
+      const totalBayar = pembayaran
+        .filter(function(bayar) {
+          return String(bayar.ID_Anggota) === String(item.ID_Anggota) &&
+            Number(bayar.Bulan) === bulan &&
+            Number(bayar.Tahun) === tahun;
+        })
+        .reduce(function(total, bayar) {
+          return total + Number(bayar.Jumlah || 0);
+        }, 0);
+
+      const kekurangan = Math.max(0, iuranBulanan - totalBayar);
+
+      if (kekurangan > 0) {
+        jumlahTunggakan++;
+        totalTunggakan += kekurangan;
+      }
+    }
+
+    if (jumlahTunggakan > 0) {
+      dataTunggakan.push({
+        nama: item.Nama_Lengkap,
+        jumlahTunggakan: jumlahTunggakan,
+        totalTunggakan: totalTunggakan
+      });
+    }
+  });
+
+  return {
+    success: true,
+
+    identitas: {
+      namaOrganisasi: identitas.namaOrganisasi ||
+        'RUKUN KEMATIAN SHIRATIM MUSTAQIM (RUKEM)',
+      alamatOrganisasi: identitas.alamatOrganisasi || '',
+      wilayahOrganisasi: identitas.wilayahOrganisasi || ''
+    },
+
+    kas: {
+  totalPemasukan: totalPemasukan,
+  totalPengeluaran: totalPengeluaran,
+  saldo: totalPemasukan - totalPengeluaran,
+
+  dataPengeluaran: transaksiKas
+    .filter(function(item) {
+      return String(item.Jenis).trim() === 'Pengeluaran';
+    })
+    .map(function(item) {
+      return {
+        tanggal: item.Tanggal,
+        kategori: item.Kategori || '',
+        uraian: item.Uraian || '',
+        jumlah: Number(item.Jumlah || 0)
+      };
+    })
+},
+
+    santunan: {
+      jumlahPenyerahan: santunanDiserahkan.length,
+      totalDanaDiserahkan: totalDanaSantunan
+    },
+
+    
+iuran: {
+  iuranBulanan: iuranBulanan,
+  totalAnggotaAktif: anggota.length,
+  dataTunggakan: dataTunggakan,
+  totalTunggakan: dataTunggakan.reduce(function(total, item) {
+    return total + item.totalTunggakan;
+  }, 0),
+  dataPenerimaanBulanan: dataPenerimaanBulanan
+}
+};
+}
+
+function getDaftarPengajuanSantunanRUKEM_(token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  const data = bacaDataRUKEM_('Pengajuan_Santunan');
+
+  return {
+    success: true,
+    jumlah: data.length,
+    data: data
+  };
+}
+
+function setujuiPengajuanSantunanRUKEM_(idPengajuan, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idPengajuan) {
+    throw new Error('ID pengajuan tidak ditemukan.');
+  }
+
+  const sheet = getSheetRUKEM_('Pengajuan_Santunan');
+  const data = bacaDataRUKEM_('Pengajuan_Santunan');
+
+  const index = data.findIndex(function(item) {
+    return String(item.ID_Pengajuan) === String(idPengajuan);
+  });
+
+  if (index === -1) {
+    throw new Error('Data pengajuan tidak ditemukan.');
+  }
+
+  if (String(data[index].Status).trim() !== 'Menunggu Verifikasi') {
+    throw new Error('Pengajuan ini sudah pernah diproses.');
+  }
+
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+
+  const kolomStatus = headers.indexOf('Status') + 1;
+  const kolomVerifikator = headers.indexOf('Diverifikasi_Oleh') + 1;
+  const kolomTanggal = headers.indexOf('Tanggal_Verifikasi') + 1;
+
+  if (!kolomStatus || !kolomVerifikator || !kolomTanggal) {
+    throw new Error('Kolom verifikasi tidak ditemukan.');
+  }
+
+  const baris = index + 2;
+
+  sheet.getRange(baris, kolomStatus).setValue('Disetujui');
+  sheet.getRange(baris, kolomVerifikator).setValue(akses.pengguna.nama);
+  sheet.getRange(baris, kolomTanggal).setValue(new Date());
+
+  return {
+    success: true,
+    pesan: 'Pengajuan santunan berhasil disetujui.'
+  };
+}
+
+function tolakPengajuanSantunanRUKEM_(idPengajuan, alasan, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (!idPengajuan) {
+    throw new Error('ID pengajuan tidak ditemukan.');
+  }
+
+  if (!alasan || !String(alasan).trim()) {
+    throw new Error('Alasan penolakan wajib diisi.');
+  }
+
+  const sheet = getSheetRUKEM_('Pengajuan_Santunan');
+  const data = bacaDataRUKEM_('Pengajuan_Santunan');
+
+  const index = data.findIndex(function(item) {
+    return String(item.ID_Pengajuan) === String(idPengajuan);
+  });
+
+  if (index === -1) {
+    throw new Error('Data pengajuan tidak ditemukan.');
+  }
+
+  if (String(data[index].Status).trim() !== 'Menunggu Verifikasi') {
+    throw new Error('Pengajuan ini sudah pernah diproses.');
+  }
+
+  const headers = sheet.getRange(
+    1, 1, 1, sheet.getLastColumn()
+  ).getValues()[0];
+
+  const kolomStatus = headers.indexOf('Status') + 1;
+  const kolomVerifikator = headers.indexOf('Diverifikasi_Oleh') + 1;
+  const kolomTanggal = headers.indexOf('Tanggal_Verifikasi') + 1;
+  const kolomAlasan = headers.indexOf('Alasan_Penolakan') + 1;
+
+  if (!kolomStatus || !kolomVerifikator ||
+      !kolomTanggal || !kolomAlasan) {
+    throw new Error('Kolom verifikasi tidak ditemukan.');
+  }
+
+  const baris = index + 2;
+
+  sheet.getRange(baris, kolomStatus).setValue('Ditolak');
+  sheet.getRange(baris, kolomVerifikator).setValue(akses.pengguna.nama);
+  sheet.getRange(baris, kolomTanggal).setValue(new Date());
+  sheet.getRange(baris, kolomAlasan).setValue(String(alasan).trim());
+
+  return {
+    success: true,
+    pesan: 'Pengajuan santunan berhasil ditolak.'
+  };
+}
+
+function serahkanPengajuanSantunanRUKEM_(data, token) {
+  const akses = cekHakAksesRUKEM_(
+    token,
+    ['Admin Utama', 'Bendahara']
+  );
+
+  if (!akses.success) {
+    throw new Error(akses.error);
+  }
+
+  if (
+    !data.idPengajuan ||
+    !data.namaPenerima ||
+    !data.hubunganPenerima ||
+    !data.noWAPenerima ||
+    !data.tanggalPenyerahan
+  ) {
+    throw new Error('Lengkapi data penerima dan penyerahan santunan.');
+  }
+
+  const pengajuan = bacaDataRUKEM_('Pengajuan_Santunan');
+
+  const ditemukan = pengajuan.find(function(item) {
+    return String(item.ID_Pengajuan) === String(data.idPengajuan);
+  });
+
+  if (!ditemukan) {
+    throw new Error('Data pengajuan tidak ditemukan.');
+  }
+
+  if (String(ditemukan.Status).trim() !== 'Disetujui') {
+    throw new Error('Pengajuan harus disetujui sebelum dana diserahkan.');
+  }
+
+  const hasil = simpanSantunanRUKEM_({
+    idAnggota: ditemukan.ID_Anggota,
+    tanggalMeninggal: ditemukan.Tanggal_Meninggal,
+    namaPenerima: data.namaPenerima,
+    hubunganPenerima: data.hubunganPenerima,
+    noWAPenerima: data.noWAPenerima,
+    tanggalPenyerahan: data.tanggalPenyerahan,
+    keterangan: data.keterangan || ditemukan.Keterangan || ''
+  }, token);
+
+  if (!hasil.success) {
+    throw new Error('Gagal mencatat penyerahan santunan.');
+  }
+
+  const sheet = getSheetRUKEM_('Pengajuan_Santunan');
+  const headers = sheet.getRange(
+    1, 1, 1, sheet.getLastColumn()
+  ).getValues()[0];
+
+  const kolomStatus = headers.indexOf('Status') + 1;
+
+  if (!kolomStatus) {
+    throw new Error('Kolom Status tidak ditemukan.');
+  }
+
+  const index = pengajuan.findIndex(function(item) {
+    return String(item.ID_Pengajuan) === String(data.idPengajuan);
+  });
+
+  sheet.getRange(index + 2, kolomStatus).setValue('Diserahkan');
+
+  return {
+    success: true,
+    pesan: 'Santunan berhasil diserahkan dan dicatat dalam kas RUKEM.',
+    hasilSantunan: hasil
+  };
+}
+
+
+      
