@@ -430,6 +430,12 @@ document.getElementById('namaPenggunaDashboard').textContent =
   onclick="bukaLaporanRUKEM()">
   📄<br>Laporan
 </button>
+
+<button type="button"
+  class="menu-rukem"
+  onclick="bukaDokumenRUKEM()">
+  📖<br>AD/ART dan Pedoman RUKEM
+</button>
         
 <button type="button"
   class="menu-rukem"
@@ -461,6 +467,99 @@ document.getElementById('namaPenggunaDashboard').textContent =
 
   </main>
 </div>
+
+<!-- HALAMAN AD/ART DAN PEDOMAN RUKEM -->
+<div id="halamanDokumenRUKEM"
+     style="display:none;max-width:1100px;margin:25px auto;padding:20px;">
+
+  <button type="button"
+    onclick="
+      document.getElementById('halamanDokumenRUKEM').style.display='none';
+      document.getElementById('halamanDashboard').style.display='block';
+    "
+    style="background:#64748b;color:white;padding:11px 18px;border:0;border-radius:8px;cursor:pointer;margin-bottom:20px;">
+    ← Kembali ke Dashboard
+  </button>
+
+  <div style="background:white;padding:22px;border-radius:12px;">
+
+    <h2 style="color:#104681;margin-bottom:8px;">
+      📖 AD/ART DAN PEDOMAN RUKEM
+    </h2>
+
+    <p style="color:#64748b;margin-bottom:20px;">
+      Anggaran Dasar, Anggaran Rumah Tangga, dan Buku Pedoman
+      Rukun Kematian Shiratim Mustaqim.
+    </p>
+
+    <div id="daftarDokumenRUKEM">
+      <p style="text-align:center;color:#64748b;">
+        Dokumen akan ditampilkan di sini.
+      </p>
+    </div>
+
+    
+<div id="formDokumenRUKEM"
+     style="display:none;margin-top:25px;">
+
+  <button type="button"
+    onclick="tampilkanFormDokumenRUKEM()"
+    style="background:#104681;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+    + Tambah Dokumen
+  </button>
+
+  <div id="editorDokumenRUKEM"
+       style="display:none;margin-top:20px;padding:18px;border:1px solid #dbe3ec;border-radius:10px;">
+
+    <h3 id="judulFormDokumenRUKEM">Tambah Dokumen</h3>
+
+    <input type="hidden" id="idDokumenRUKEM">
+
+    <label>Kategori</label>
+    <input type="text" id="kategoriDokumenRUKEM"
+      placeholder="Contoh: Anggaran Dasar"
+      style="width:100%;padding:11px;margin:7px 0 15px;">
+
+    <label>Judul Dokumen</label>
+    <input type="text" id="judulDokumenRUKEM"
+      placeholder="Masukkan judul dokumen"
+      style="width:100%;padding:11px;margin:7px 0 15px;">
+
+    <label>Isi Dokumen</label>
+    <textarea id="isiDokumenRUKEM" rows="12"
+      placeholder="Masukkan isi dokumen"
+      style="width:100%;padding:11px;margin:7px 0 15px;box-sizing:border-box;"></textarea>
+
+    <label>Urutan Tampilan</label>
+    <input type="number" id="urutanDokumenRUKEM" value="1"
+      style="width:100%;padding:11px;margin:7px 0 15px;">
+
+    <label>Status</label>
+    <select id="statusDokumenRUKEM"
+      style="width:100%;padding:11px;margin:7px 0 15px;">
+      <option value="Aktif">Aktif</option>
+      <option value="Nonaktif">Nonaktif</option>
+    </select>
+
+    <button type="button" onclick="simpanDokumenRUKEM()"
+      style="background:#16834a;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+      Simpan Dokumen
+    </button>
+
+    <button type="button"
+      onclick="document.getElementById('editorDokumenRUKEM').style.display='none'"
+      style="background:#64748b;color:white;padding:12px 18px;border:0;border-radius:8px;cursor:pointer;">
+      Batal
+    </button>
+
+  </div>
+</div>
+
+
+  </div>
+</div>
+<!-- AKHIR HALAMAN AD/ART DAN PEDOMAN RUKEM -->
+
 <!-- HALAMAN KARTU ANGGOTA RUKEM -->
 <div id="halamanKartuAnggotaRUKEM"
      style="display:none;max-width:900px;margin:25px auto;padding:20px;">
@@ -1368,6 +1467,213 @@ function bukaPengaturanRUKEM() {
   document.getElementById('halamanIdentitasRUKEM').style.display = 'none';
   document.getElementById('halamanPengaturanIuranRUKEM').style.display = 'none';
   document.getElementById('halamanPengaturanRUKEM').style.display = 'block';
+}
+
+
+
+  
+function bukaDokumenRUKEM() {
+
+  document.getElementById('halamanDashboard').style.display = 'none';
+
+  document.getElementById('halamanDokumenRUKEM').style.display = 'block';
+
+  const pengguna = JSON.parse(
+    localStorage.getItem('penggunaRUKEM') || '{}'
+  );
+
+  const formAdmin = document.getElementById('formDokumenRUKEM');
+
+  if (pengguna.jabatan === 'Admin Utama') {
+    formAdmin.style.display = 'block';
+  } else {
+    formAdmin.style.display = 'none';
+  }
+
+  muatDokumenRUKEM();
+}
+
+
+async function muatDokumenRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+  const daftar = document.getElementById('daftarDokumenRUKEM');
+
+  daftar.innerHTML = '<p style="text-align:center;">Memuat dokumen...</p>';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDokumenRUKEM',
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat dokumen RUKEM.');
+    }
+
+    if (!hasil.data || hasil.data.length === 0) {
+      daftar.innerHTML = '<p>Belum ada dokumen yang tersedia.</p>';
+      return;
+    }
+
+    daftar.innerHTML = '';
+
+    hasil.data.forEach(function(dokumen) {
+
+      if (dokumen.Status !== 'Aktif') return;
+
+      const bagian = document.createElement('div');
+
+      bagian.style.cssText =
+        'padding:18px;margin-bottom:15px;border:1px solid #dbe3ec;border-radius:10px;';
+
+      const judul = document.createElement('h3');
+      judul.textContent = dokumen.Judul || '';
+      judul.style.color = '#104681';
+
+      const kategori = document.createElement('p');
+      kategori.textContent = dokumen.Kategori || '';
+      kategori.style.cssText = 'color:#64748b;font-size:13px;margin:6px 0 12px;';
+
+      const isi = document.createElement('div');
+      isi.textContent = dokumen.Isi || '';
+      isi.style.cssText = 'white-space:pre-wrap;line-height:1.7;';
+
+      bagian.appendChild(judul);
+      bagian.appendChild(kategori);
+      bagian.appendChild(isi);
+
+      daftar.appendChild(bagian);
+
+    });
+
+  } catch (error) {
+
+    daftar.innerHTML =
+      '<p style="color:red;">' + error.message + '</p>';
+
+  }
+}
+
+function editDokumenRUKEM(dokumen) {
+
+  document.getElementById('judulFormDokumenRUKEM').textContent =
+    'Edit Dokumen';
+
+  document.getElementById('idDokumenRUKEM').value =
+    dokumen.ID || '';
+
+  document.getElementById('kategoriDokumenRUKEM').value =
+    dokumen.Kategori || '';
+
+  document.getElementById('judulDokumenRUKEM').value =
+    dokumen.Judul || '';
+
+  document.getElementById('isiDokumenRUKEM').value =
+    dokumen.Isi || '';
+
+  document.getElementById('urutanDokumenRUKEM').value =
+    dokumen.Urutan || 1;
+
+  document.getElementById('statusDokumenRUKEM').value =
+    dokumen.Status || 'Aktif';
+
+  document.getElementById('editorDokumenRUKEM').style.display =
+    'block';
+
+  document.getElementById('editorDokumenRUKEM').scrollIntoView({
+    behavior: 'smooth'
+  });
+}
+
+function tampilkanFormDokumenRUKEM() {
+
+  document.getElementById('judulFormDokumenRUKEM').textContent =
+    'Tambah Dokumen Baru';
+
+  document.getElementById('idDokumenRUKEM').value = '';
+  document.getElementById('kategoriDokumenRUKEM').value = '';
+  document.getElementById('judulDokumenRUKEM').value = '';
+  document.getElementById('isiDokumenRUKEM').value = '';
+  document.getElementById('urutanDokumenRUKEM').value = '1';
+  document.getElementById('statusDokumenRUKEM').value = 'Aktif';
+
+  document.getElementById('editorDokumenRUKEM').style.display =
+    'block';
+
+  document.getElementById('editorDokumenRUKEM').scrollIntoView({
+    behavior: 'smooth'
+  });
+}
+
+async function simpanDokumenRUKEM() {
+
+  const token = localStorage.getItem('tokenRUKEM');
+
+  const pengguna = JSON.parse(
+    localStorage.getItem('penggunaRUKEM') || '{}'
+  );
+
+  if (pengguna.jabatan !== 'Admin Utama') {
+    alert('Hanya Admin Utama yang dapat mengelola dokumen.');
+    return;
+  }
+
+  const dataDokumen = {
+    id: document.getElementById('idDokumenRUKEM').value,
+    kategori: document.getElementById('kategoriDokumenRUKEM').value.trim(),
+    judul: document.getElementById('judulDokumenRUKEM').value.trim(),
+    isi: document.getElementById('isiDokumenRUKEM').value.trim(),
+    urutan: document.getElementById('urutanDokumenRUKEM').value,
+    status: document.getElementById('statusDokumenRUKEM').value
+  };
+
+  if (!dataDokumen.kategori || !dataDokumen.judul || !dataDokumen.isi) {
+    alert('Kategori, judul, dan isi dokumen wajib diisi.');
+    return;
+  }
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'simpanDokumenRUKEM',
+        data: dataDokumen,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyimpan dokumen.');
+    }
+
+    alert(hasil.message || 'Dokumen berhasil disimpan.');
+
+    document.getElementById('editorDokumenRUKEM').style.display =
+      'none';
+
+    await muatDokumenRUKEM();
+
+  } catch (error) {
+
+    alert(error.message);
+
+  }
 }
 
 function bukaPengingatWhatsAppRUKEM() {
@@ -4244,7 +4550,17 @@ async function muatRekapitulasiIuranRUKEM() {
 
     }
 
-    area.innerHTML = `
+   area.innerHTML = `
+
+      <div style="margin-bottom:15px;">
+        <button type="button"
+          onclick="bukaDashboardRUKEM()"
+          style="background:#64748b;color:white;
+          padding:11px 18px;border:0;border-radius:8px;
+          cursor:pointer;font-weight:bold;">
+          ← Kembali ke Dashboard
+        </button>
+      </div>
 
       <div style="background:#eff6ff;padding:16px;border-radius:10px;margin-bottom:16px;">
         <h3 style="margin:0;color:#104681;">
