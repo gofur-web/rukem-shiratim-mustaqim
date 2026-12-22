@@ -1383,9 +1383,39 @@ document.getElementById('namaPenggunaDashboard').textContent =
       Batal
     </button>
 
-  </form>
+    </form>
 </div>
-<div 
+
+<!-- IMPOR DATA ANGGOTA EXCEL -->
+<div style="background:#eff6ff;padding:20px;border-radius:12px;margin-top:15px;">
+
+  <h3 style="color:#104681;">Impor Data Anggota dari Excel</h3>
+
+  <p style="font-size:13px;color:#475569;margin:8px 0 15px;">
+    Pilih file Excel yang berisi daftar anggota untuk dimasukkan ke database RUKEM.
+  </p>
+
+  <input
+    type="file"
+    id="fileExcelAnggotaRUKEM"
+    accept=".xlsx,.xls"
+    style="width:100%;padding:10px;background:white;border:1px solid #cbd5e1;border-radius:8px;"
+  >
+
+  <button
+    type="button"
+    onclick="prosesImporExcelAnggotaRUKEM()"
+    style="background:#15803d;color:white;padding:12px 20px;border:0;border-radius:8px;margin-top:15px;">
+    Impor Data Anggota
+  </button>
+
+  <div id="statusImporExcelAnggotaRUKEM"
+    style="margin-top:12px;font-size:13px;">
+  </div>
+
+</div>
+
+<div
 id="formEditAnggota"
   style="display:none;background:#eef6ff;padding:20px;border-radius:12px;margin-top:15px;">
 
@@ -8100,8 +8130,151 @@ function tampilkanKwitansiIuranRUKEM(hasil, data) {
   jendela.document.close();
 }
 
-</script>
+async function prosesImporExcelAnggotaRUKEM() {
+  const fileInput = document.getElementById('fileExcelAnggotaRUKEM');
+  const status = document.getElementById('statusImporExcelAnggotaRUKEM');
+  const tombol = document.querySelector(
+    'button[onclick="prosesImporExcelAnggotaRUKEM()"]'
+  );
 
+  const file = fileInput.files[0];
+
+  if (!file) {
+    alert('Silakan pilih file Excel terlebih dahulu.');
+    return;
+  }
+
+  if (typeof XLSX === 'undefined') {
+    alert('Pustaka Excel belum dimuat. Periksa koneksi internet lalu muat ulang halaman.');
+    return;
+  }
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+
+    const workbook = XLSX.read(arrayBuffer, {
+      type: 'array'
+    });
+
+    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+
+    const barisExcel = XLSX.utils.sheet_to_json(worksheet, {
+      defval: '',
+      raw: false
+    });
+
+    if (!barisExcel.length) {
+      throw new Error('File Excel tidak berisi data anggota.');
+    }
+
+    function normalisasiHeader(teks) {
+      return String(teks || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    const daftarHeader = Object.keys(barisExcel[0]);
+
+    const kolomNama = daftarHeader.find(function(header) {
+      return ['namaanggota', 'nama'].includes(
+        normalisasiHeader(header)
+      );
+    });
+
+    const kolomAlamat = daftarHeader.find(function(header) {
+      return normalisasiHeader(header) === 'alamat';
+    });
+
+    const kolomHP = daftarHeader.find(function(header) {
+      return ['nohp', 'nomorhp', 'nowa', 'nomorwa'].includes(
+        normalisasiHeader(header)
+      );
+    });
+
+    if (!kolomNama) {
+      throw new Error('Kolom Nama Anggota tidak ditemukan di Excel.');
+    }
+
+    const dataAnggota = [];
+
+    barisExcel.forEach(function(baris, indeks) {
+      const nama = String(baris[kolomNama] || '').trim();
+      const alamat = kolomAlamat
+        ? String(baris[kolomAlamat] || '').trim()
+        : '';
+      const noWA = kolomHP
+        ? String(baris[kolomHP] || '').trim()
+        : '';
+
+      if (!nama && (alamat || noWA)) {
+        throw new Error(
+          'Nama anggota belum diisi pada baris Excel ke-' + (indeks + 2)
+        );
+      }
+
+      if (nama) {
+        dataAnggota.push({
+          nama: nama,
+          alamat: alamat,
+          noWA: noWA
+        });
+      }
+    });
+
+    if (!dataAnggota.length) {
+      throw new Error('Tidak ditemukan nama anggota yang dapat diimpor.');
+    }
+
+    if (!confirm(
+      'Ditemukan ' + dataAnggota.length +
+      ' anggota. Apakah Bapak yakin ingin memasukkan data tersebut ke database RUKEM?'
+    )) {
+      return;
+    }
+
+    tombol.disabled = true;
+    tombol.textContent = 'MEMPROSES...';
+    status.textContent = 'Sedang mengirim data anggota...';
+
+    const token = localStorage.getItem('tokenRUKEM');
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'importAnggotaExcelRUKEM',
+        token: token,
+        data: dataAnggota
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengimpor data anggota.');
+    }
+
+    status.textContent = hasil.pesan;
+    alert(hasil.pesan);
+
+    fileInput.value = '';
+
+    await muatDataAnggotaRUKEM();
+
+  } catch (error) {
+    status.textContent = 'Impor gagal: ' + error.message;
+    alert(error.message || 'Terjadi kesalahan saat impor data.');
+
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = 'Impor Data Anggota';
+  }
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </body>
 </html>
 </body>
