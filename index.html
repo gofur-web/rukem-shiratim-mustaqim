@@ -4360,7 +4360,7 @@ async function muatTanggunganAnggotaRUKEM() {
         <td style="padding:12px;">${item.Nama_Tanggungan || '-'}</td>
         <td style="padding:12px;">${item.Hubungan_Keluarga || '-'}</td>
         <td style="padding:12px;">${item.Jenis_Kelamin || '-'}</td>
-        <td style="padding:12px;">${item.Tanggal_Lahir || '-'}</td>
+        <td style="padding:12px;">${formatTanggalKartuRUKEM(item.Tanggal_Lahir)}</td>
         <td style="padding:12px;">${item.Status_Tanggungan || '-'}</td>
       </tr>
     `).join('');
