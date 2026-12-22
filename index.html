@@ -4360,7 +4360,7 @@ async function muatTanggunganAnggotaRUKEM() {
         hasil.error || 'Gagal memuat data tanggungan.'
       );
     }
-
+window.dataTanggunganRUKEM = hasil.data || [];
     if (!hasil.data || hasil.data.length === 0) {
 
       tabel.innerHTML = `
