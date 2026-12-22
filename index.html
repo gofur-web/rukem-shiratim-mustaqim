@@ -776,7 +776,7 @@ document.getElementById('namaPenggunaDashboard').textContent =
       <h3>Formulir Tanggungan Keluarga</h3>
 
       <form id="formTambahTanggunganRUKEM">
-
+     <input type="hidden" id="idTanggunganEditRUKEM">
         <label>Nama Lengkap Tanggungan</label>
         <input type="text" id="namaTanggunganRUKEM" required
           style="width:100%;padding:12px;margin:8px 0 15px;">
@@ -814,10 +814,15 @@ document.getElementById('namaPenggunaDashboard').textContent =
         </button>
 
         <button type="button"
-          onclick="document.getElementById('formTanggunganRUKEM').style.display='none'"
-          style="background:#64748b;color:white;padding:12px 20px;border:0;border-radius:8px;margin-left:8px;">
-          Batal
-        </button>
+  onclick="
+    document.getElementById('formTambahTanggunganRUKEM').reset();
+    document.getElementById('idTanggunganEditRUKEM').value = '';
+    document.querySelector('#formTambahTanggunganRUKEM button[type=submit]').textContent = 'Simpan Tanggungan';
+    document.getElementById('formTanggunganRUKEM').style.display = 'none';
+  "
+  style="background:#64748b;color:white;padding:12px 20px;border:0;border-radius:8px;margin-left:8px;">
+  Batal
+</button>
 
       </form>
     </div>
@@ -834,6 +839,7 @@ document.getElementById('namaPenggunaDashboard').textContent =
             <th style="padding:12px;text-align:left;">Jenis Kelamin</th>
             <th style="padding:12px;text-align:left;">Tanggal Lahir</th>
             <th style="padding:12px;text-align:left;">Status</th>
+            <th style="padding:12px;text-align:left;">Aksi</th>
           </tr>
         </thead>
         <tbody id="tabelTanggunganRUKEM">
@@ -3646,7 +3652,7 @@ async function muatDataKasRUKEM() {
       `;
       return;
     }
-
+  window.dataTanggunganRUKEM = hasil.data;
     tabel.innerHTML = hasil.data.map((item, index) => {
       const tanggal = item.Tanggal
         ? new Date(item.Tanggal).toLocaleDateString('id-ID')
@@ -4298,7 +4304,21 @@ function kembaliDataAnggotaRUKEM() {
 
 function tampilkanFormTanggunganRUKEM() {
 
-  document.getElementById('formTanggunganRUKEM').style.display = 'block';
+  document.getElementById(
+    'formTambahTanggunganRUKEM'
+  ).reset();
+
+  document.getElementById(
+    'idTanggunganEditRUKEM'
+  ).value = '';
+
+  document.querySelector(
+    '#formTambahTanggunganRUKEM button[type="submit"]'
+  ).textContent = 'Simpan Tanggungan';
+
+  document.getElementById(
+    'formTanggunganRUKEM'
+  ).style.display = 'block';
 
 }
 async function muatTanggunganAnggotaRUKEM() {
@@ -4313,7 +4333,7 @@ async function muatTanggunganAnggotaRUKEM() {
 
   tabel.innerHTML = `
     <tr>
-      <td colspan="6" style="padding:15px;text-align:center;">
+      <td colspan="7" style="padding:15px;text-align:center;">
         Memuat data tanggungan...
       </td>
     </tr>
@@ -4345,7 +4365,7 @@ async function muatTanggunganAnggotaRUKEM() {
 
       tabel.innerHTML = `
         <tr>
-          <td colspan="6" style="padding:15px;text-align:center;">
+          <td colspan="7" style="padding:15px;text-align:center;">
             Belum ada tanggungan keluarga.
           </td>
         </tr>
@@ -4362,6 +4382,19 @@ async function muatTanggunganAnggotaRUKEM() {
         <td style="padding:12px;">${item.Jenis_Kelamin || '-'}</td>
         <td style="padding:12px;">${formatTanggalKartuRUKEM(item.Tanggal_Lahir)}</td>
         <td style="padding:12px;">${item.Status_Tanggungan || '-'}</td>
+        <td style="padding:12px;white-space:nowrap;">
+  <button type="button"
+    onclick="editTanggunganRUKEM(${index})"
+    style="background:#2563eb;color:white;padding:7px 12px;border:0;border-radius:6px;">
+    Edit
+  </button>
+
+  <button type="button"
+    onclick="hapusTanggunganRUKEM(${index})"
+    style="background:#dc2626;color:white;padding:7px 12px;border:0;border-radius:6px;margin-left:5px;">
+    Hapus
+  </button>
+</td>
       </tr>
     `).join('');
 
@@ -4369,12 +4402,92 @@ async function muatTanggunganAnggotaRUKEM() {
 
     tabel.innerHTML = `
       <tr>
-        <td colspan="6" style="padding:15px;text-align:center;color:red;">
+        <td colspan="7" style="padding:15px;text-align:center;color:red;">
           ${error.message}
         </td>
       </tr>
     `;
 
+  }
+}
+  
+function editTanggunganRUKEM(index) {
+  const item = window.dataTanggunganRUKEM[index];
+
+  if (!item) {
+    alert('Data tanggungan tidak ditemukan.');
+    return;
+  }
+
+  document.getElementById('idTanggunganEditRUKEM').value =
+    item.ID_Tanggungan || '';
+
+  document.getElementById('namaTanggunganRUKEM').value =
+    item.Nama_Tanggungan || '';
+
+  document.getElementById('hubunganTanggunganRUKEM').value =
+    item.Hubungan_Keluarga || '';
+
+  document.getElementById('jenisKelaminTanggunganRUKEM').value =
+    item.Jenis_Kelamin || '';
+
+  document.getElementById('tanggalLahirTanggunganRUKEM').value =
+    item.Tanggal_Lahir || '';
+
+  document.getElementById('keteranganTanggunganRUKEM').value =
+    item.Keterangan || '';
+
+  document.getElementById('formTanggunganRUKEM').style.display = 'block';
+
+  document.querySelector(
+    '#formTambahTanggunganRUKEM button[type="submit"]'
+  ).textContent = 'Perbarui Tanggungan';
+}
+async function hapusTanggunganRUKEM(index) {
+  const item = window.dataTanggunganRUKEM[index];
+
+  if (!item) {
+    alert('Data tanggungan tidak ditemukan.');
+    return;
+  }
+
+  const konfirmasi = confirm(
+    'Yakin ingin menghapus tanggungan ' +
+    item.Nama_Tanggungan + '?'
+  );
+
+  if (!konfirmasi) return;
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'hapusTanggunganRUKEM',
+        idTanggungan: item.ID_Tanggungan,
+        idAnggota: document.getElementById(
+          'idAnggotaTanggunganRUKEM'
+        ).value,
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(
+        hasil.error || 'Gagal menghapus tanggungan.'
+      );
+    }
+
+    alert('Data tanggungan berhasil dihapus.');
+
+    await muatTanggunganAnggotaRUKEM();
+
+  } catch (error) {
+    alert(error.message);
   }
 }
 document.getElementById('formTambahTanggunganRUKEM')
@@ -4385,6 +4498,9 @@ document.getElementById('formTambahTanggunganRUKEM')
     const token = localStorage.getItem('tokenRUKEM');
 
     const dataTanggungan = {
+      idTanggungan: document.getElementById(
+  'idTanggunganEditRUKEM'
+).value,
       idAnggota: document.getElementById(
         'idAnggotaTanggunganRUKEM'
       ).value,
@@ -4418,7 +4534,9 @@ document.getElementById('formTambahTanggunganRUKEM')
           'Content-Type': 'text/plain;charset=utf-8'
         },
         body: JSON.stringify({
-          action: 'tambahTanggunganRUKEM',
+         action: document.getElementById('idTanggunganEditRUKEM').value
+  ? 'editTanggunganRUKEM'
+  : 'tambahTanggunganRUKEM',
           data: dataTanggungan,
           token: token
         })
@@ -4437,7 +4555,13 @@ document.getElementById('formTambahTanggunganRUKEM')
       document.getElementById(
         'formTambahTanggunganRUKEM'
       ).reset();
+document.getElementById(
+  'idTanggunganEditRUKEM'
+).value = '';
 
+document.querySelector(
+  '#formTambahTanggunganRUKEM button[type="submit"]'
+).textContent = 'Simpan Tanggungan';
       document.getElementById(
         'formTanggunganRUKEM'
       ).style.display = 'none';
