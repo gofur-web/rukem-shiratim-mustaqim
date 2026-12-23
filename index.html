@@ -1235,14 +1235,33 @@ document.getElementById('namaPenggunaDashboard').textContent =
 
     
 
+
 <form id="formSantunanRUKEM"
       onsubmit="simpanFormSantunanRUKEM(event); return false;">
 
-  <label>Nama Anggota yang Meninggal</label>
+  <label>Nama Kepala Keluarga (Pemohon Santunan)</label>
   <select id="anggotaSantunan" required
+    onchange="muatTanggunganSantunanRUKEM()"
     style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
-    <option value="">-- Pilih Anggota --</option>
+    <option value="">-- Pilih Kepala Keluarga --</option>
   </select>
+
+  <label>Siapa yang Meninggal Dunia?</label>
+  <select id="jenisMeninggalSantunan" required
+    onchange="ubahPilihanMeninggalSantunanRUKEM()"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+    <option value="">-- Pilih --</option>
+    <option value="Kepala Keluarga">Kepala Keluarga</option>
+    <option value="Tanggungan">Anggota Tanggungan (Istri, Anak, dan lainnya)</option>
+  </select>
+
+  <div id="pilihanTanggunganSantunan" style="display:none;">
+    <label>Nama Anggota Keluarga yang Meninggal</label>
+    <select id="tanggunganSantunan"
+      style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:6px;">
+      <option value="">-- Pilih Anggota Keluarga --</option>
+    </select>
+  </div>
 
   <label>Tanggal Meninggal</label>
   <input type="date" id="tanggalMeninggalSantunan" required
@@ -5439,7 +5458,7 @@ const tanggalPenyerahan =
         'Content-Type': 'text/plain;charset=utf-8'
       },
       body: JSON.stringify({
-        action: 'serahkanPengajuanSantunanRUKEM',
+       action: 'simpanSantunanRUKEM',
         data: dataPenyerahan,
         token: token
       })
@@ -5463,23 +5482,60 @@ const tanggalPenyerahan =
 }
 
 
+
 async function simpanFormSantunanRUKEM(event) {
   event.preventDefault();
 
   const token = localStorage.getItem('tokenRUKEM');
 
+  const jenisMeninggal =
+    document.getElementById('jenisMeninggalSantunan').value;
+
   const dataSantunan = {
-    idAnggota: document.getElementById('anggotaSantunan').value,
-    tanggalMeninggal: document.getElementById('tanggalMeninggalSantunan').value,
-    keterangan: document.getElementById('keteranganSantunan').value
+    idPemohon: document.getElementById('anggotaSantunan').value,
+    jenisMeninggal: jenisMeninggal,
+    idTanggungan: jenisMeninggal === 'Tanggungan'
+      ? document.getElementById('tanggunganSantunan').value
+      : '',
+    tanggalMeninggal:
+      document.getElementById('tanggalMeninggalSantunan').value,
+    keterangan:
+      document.getElementById('keteranganSantunan').value
   };
 
-  if (!dataSantunan.idAnggota) {
-    alert('Silakan pilih anggota terlebih dahulu.');
+  if (!dataSantunan.idPemohon) {
+    alert('Silakan pilih Kepala Keluarga terlebih dahulu.');
     return;
   }
 
-  if (!confirm('Apakah Anda yakin akan mengajukan santunan sebesar Rp2.500.000 untuk anggota ini?')) {
+  if (!dataSantunan.jenisMeninggal) {
+    alert('Silakan pilih siapa yang meninggal dunia.');
+    return;
+  }
+
+  if (
+    dataSantunan.jenisMeninggal === 'Tanggungan' &&
+    !dataSantunan.idTanggungan
+  ) {
+    alert('Silakan pilih anggota keluarga yang meninggal.');
+    return;
+  }
+
+  if (!dataSantunan.tanggalMeninggal) {
+    alert('Silakan isi tanggal meninggal.');
+    return;
+  }
+
+  const namaMeninggal = jenisMeninggal === 'Tanggungan'
+    ? document.getElementById('tanggunganSantunan')
+        .selectedOptions[0].text
+    : document.getElementById('anggotaSantunan')
+        .selectedOptions[0].text;
+
+  if (!confirm(
+    'Apakah Anda yakin akan mengajukan santunan Rp2.500.000 untuk ' +
+    namaMeninggal + '?'
+  )) {
     return;
   }
 
@@ -5505,6 +5561,9 @@ async function simpanFormSantunanRUKEM(event) {
     alert(hasil.pesan || 'Pengajuan santunan berhasil disimpan.');
 
     document.getElementById('formSantunanRUKEM').reset();
+
+    document.getElementById('pilihanTanggunganSantunan').style.display = 'none';
+    document.getElementById('tanggunganSantunan').required = false;
 
     await muatDaftarPengajuanSantunanRUKEM();
 
@@ -5562,6 +5621,81 @@ async function muatPilihanAnggotaSantunanRUKEM() {
     alert(error.message);
   }
 }
+  
+function ubahPilihanMeninggalSantunanRUKEM() {
+  const jenis = document.getElementById('jenisMeninggalSantunan').value;
+  const areaTanggungan = document.getElementById('pilihanTanggunganSantunan');
+  const pilihanTanggungan = document.getElementById('tanggunganSantunan');
+
+  if (jenis === 'Tanggungan') {
+    areaTanggungan.style.display = 'block';
+    pilihanTanggungan.required = true;
+    muatTanggunganSantunanRUKEM();
+  } else {
+    areaTanggungan.style.display = 'none';
+    pilihanTanggungan.required = false;
+    pilihanTanggungan.innerHTML =
+      '<option value="">-- Pilih Anggota Keluarga --</option>';
+  }
+}
+
+
+async function muatTanggunganSantunanRUKEM() {
+  const idAnggota = document.getElementById('anggotaSantunan').value;
+  const pilihan = document.getElementById('tanggunganSantunan');
+  const token = localStorage.getItem('tokenRUKEM');
+
+  pilihan.innerHTML =
+    '<option value="">Memuat data tanggungan...</option>';
+
+  if (!idAnggota) {
+    pilihan.innerHTML =
+      '<option value="">Pilih Kepala Keluarga terlebih dahulu</option>';
+    return;
+  }
+
+  try {
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getTanggunganAnggotaRUKEM',
+        idAnggota: idAnggota,
+        token: token
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat data tanggungan.');
+    }
+
+    pilihan.innerHTML =
+      '<option value="">-- Pilih Anggota Keluarga --</option>';
+
+    (hasil.data || []).forEach(function(item) {
+      pilihan.innerHTML += `
+        <option value="${item.ID_Tanggungan}">
+          ${item.Nama_Tanggungan} (${item.Hubungan_Keluarga})
+        </option>
+      `;
+    });
+
+    if (!hasil.data || hasil.data.length === 0) {
+      pilihan.innerHTML =
+        '<option value="">Belum ada data tanggungan</option>';
+    }
+
+  } catch (error) {
+    pilihan.innerHTML =
+      '<option value="">Gagal memuat data tanggungan</option>';
+    alert(error.message);
+  }
+}
+
 function logoutRUKEM() {
   const token = localStorage.getItem('tokenRUKEM');
 
