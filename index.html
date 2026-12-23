@@ -1836,43 +1836,143 @@ muatRiwayatUndianDoorprizeRUKEM();
 
     const pemenang = hasil.pemenang;
 
-    hasilWadah.innerHTML = `
-      <div style="background:#fff7ed;border:2px solid #d6a21e;padding:25px;border-radius:15px;text-align:center;">
-        <h2 style="color:#104681;">🎉 PEMENANG DOORPRIZE 🎉</h2>
+    
+hasilWadah.innerHTML = `
+  <div style="
+    background:linear-gradient(145deg,#102b4e,#174b78);
+    border:3px solid #d6ad55;
+    padding:30px 20px;
+    border-radius:20px;
+    text-align:center;
+    color:white;
+    box-shadow:0 8px 25px rgba(0,0,0,0.2);
+  ">
 
-        <h1 style="font-size:30px;color:#d97706;margin:20px 0;">
-          ${pemenang.nama}
-        </h1>
+    <img
+      src="logo-rukem.png"
+      alt="Logo RUKEM Shirathim Mustaqim"
+      style="
+        width:145px;
+        height:145px;
+        object-fit:contain;
+        background:white;
+        border-radius:15px;
+        padding:8px;
+        margin-bottom:15px;
+      "
+    >
 
-        <p>Hadiah: <b>${hasil.namaHadiah || ''}</b></p>
+    <h2 style="
+      color:#f5d47a;
+      font-size:25px;
+      margin:5px 0;
+    ">
+      🎉 PEMENANG DOORPRIZE 🎉
+    </h2>
 
-        <p style="color:#64748b;margin-top:12px;">
-          Silakan MC memastikan kehadiran pemenang.
-        </p>
+    <p style="
+      color:#dce8f5;
+      font-size:13px;
+      letter-spacing:2px;
+      margin:8px 0 20px;
+    ">
+      RUKUN KEMATIAN SHIRATHIM MUSTAQIM
+    </p>
 
-        <p style="margin-top:10px;color:#d97706;">
-          Status: MENUNGGU KONFIRMASI
-        </p>
+    <div style="
+      background:rgba(255,255,255,0.10);
+      border:1px solid #d6ad55;
+      border-radius:15px;
+      padding:25px 10px;
+      margin:15px 0;
+    ">
 
-        <input type="hidden" id="idUndianAktifDoorprizeRUKEM" value="${hasil.idUndian || ''}">
+      <p style="color:#f5d47a;font-size:16px;">
+        SELAMAT KEPADA
+      </p>
 
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+      <h1 style="
+        font-size:clamp(30px,6vw,52px);
+        color:white;
+        margin:15px 0;
+        font-weight:800;
+        overflow-wrap:anywhere;
+      ">
+        ${pemenang.nama}
+      </h1>
 
-          <button type="button"
-            onclick="sahkanPemenangDoorprizeRUKEM()"
-            style="background:#16834a;color:white;padding:12px 18px;border:0;border-radius:8px;">
-            ✓ Sahkan Pemenang
-          </button>
+      <p style="color:#dce8f5;font-size:16px;">
+        PEMENANG HADIAH
+      </p>
 
-          <button type="button"
-            onclick="batalkanPemenangDoorprizeRUKEM()"
-            style="background:#dc2626;color:white;padding:12px 18px;border:0;border-radius:8px;">
-            ✕ Batalkan – Undi Ulang
-          </button>
+      <h2 style="
+        color:#f5d47a;
+        font-size:clamp(22px,4vw,32px);
+        margin-top:8px;
+      ">
+        ${hasil.namaHadiah || ''}
+      </h2>
 
-        </div>
-      </div>
-    `;
+    </div>
+
+    <p style="color:#dce8f5;margin-top:15px;">
+      Silakan MC memastikan kehadiran pemenang.
+    </p>
+
+    <p style="
+      color:#f5d47a;
+      font-weight:bold;
+      margin-top:12px;
+    ">
+      STATUS: MENUNGGU KONFIRMASI
+    </p>
+
+    <input
+      type="hidden"
+      id="idUndianAktifDoorprizeRUKEM"
+      value="${hasil.idUndian || ''}"
+    >
+
+    <div style="
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top:25px;
+    ">
+
+      <button type="button"
+        onclick="sahkanPemenangDoorprizeRUKEM()"
+        style="
+          background:#16834a;
+          color:white;
+          padding:13px 20px;
+          border:0;
+          border-radius:9px;
+          cursor:pointer;
+          font-weight:bold;
+        ">
+        ✓ Sahkan Pemenang
+      </button>
+
+      <button type="button"
+        onclick="batalkanPemenangDoorprizeRUKEM()"
+        style="
+          background:#dc2626;
+          color:white;
+          padding:13px 20px;
+          border:0;
+          border-radius:9px;
+          cursor:pointer;
+          font-weight:bold;
+        ">
+        ✕ Batalkan – Undi Ulang
+      </button>
+
+    </div>
+
+  </div>
+`;
 
   } catch (error) {
     hasilWadah.innerHTML =
