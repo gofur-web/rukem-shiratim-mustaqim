@@ -1605,7 +1605,7 @@ document.querySelectorAll('[id^="halaman"]').forEach(function(halaman) {
   function bukaUndianDoorprizeRUKEM() {
 const pengguna = JSON.parse(localStorage.getItem('penggunaRUKEM') || '{}');
 
-if (pengguna.hakAkses !== 'Admin Utama') {
+if (pengguna.jabatan !== 'Admin Utama') {
   alert('Maaf, menu Undian Doorprize hanya dapat diakses oleh Admin Utama.');
   return;
 }
