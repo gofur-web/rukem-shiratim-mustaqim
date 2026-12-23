@@ -1691,7 +1691,7 @@ muatRiwayatUndianDoorprizeRUKEM();
     });
 
     const hasil = await response.json();
-
+  console.log('HASIL DAFTAR HADIAH:', hasil);
     if (!hasil.success) {
       throw new Error(hasil.error || 'Gagal memuat daftar hadiah.');
     }
