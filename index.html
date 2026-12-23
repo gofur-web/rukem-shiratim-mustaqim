@@ -461,12 +461,66 @@ document.getElementById('namaPenggunaDashboard').textContent =
   📲<br>Pengingat Iuran WhatsApp
 </button>
 
+<button type="button"
+  class="menu-rukem"
+  onclick="bukaUndianDoorprizeRUKEM()">
+  🎁<br>Undian Doorprize
+</button>
+
 
       </div>
     </section>
 
   </main>
 </div>
+
+<!-- HALAMAN UNDIAN DOORPRIZE RUKEM -->
+<div style="background:#f1f5f9;padding:22px;border-radius:12px;">
+
+  <h2 style="color:#104681;">🎁 UNDIAN DOORPRIZE</h2>
+  <p style="color:#64748b;margin-top:6px;">
+    Kopdar RUKEM Shiratim Mustaqim
+  </p>
+
+  <hr style="margin:20px 0;">
+
+  <h3 style="color:#104681;">🎁 Daftar Hadiah</h3>
+
+  <div id="daftarHadiahDoorprizeRUKEM">
+    Memuat daftar hadiah...
+  </div>
+
+  <hr style="margin:20px 0;">
+
+  <h3 style="color:#104681;">🎉 Proses Pengundian</h3>
+
+  <label>Pilih Hadiah</label>
+  <select id="pilihHadiahDoorprizeRUKEM"
+    style="width:100%;padding:12px;margin:8px 0 15px;border:1px solid #cbd5e1;border-radius:8px;">
+    <option value="">Pilih hadiah</option>
+  </select>
+
+  <button type="button"
+    onclick="mulaiUndianDoorprizeRUKEM()"
+    style="background:#104681;color:white;padding:13px 20px;border:0;border-radius:8px;cursor:pointer;">
+    🎲 MULAI UNDIAN
+  </button>
+
+  <div id="hasilUndianDoorprizeRUKEM"
+    style="margin-top:25px;">
+  </div>
+
+  <hr style="margin:25px 0;">
+
+  <h3 style="color:#104681;">📋 Riwayat Hasil Undian</h3>
+
+  <div id="riwayatUndianDoorprizeRUKEM">
+    Riwayat undian akan ditampilkan di sini.
+  </div>
+
+</div>
+</div>
+<!-- AKHIR HALAMAN UNDIAN DOORPRIZE RUKEM -->
 
 <!-- HALAMAN AD/ART DAN PEDOMAN RUKEM -->
 <div id="halamanDokumenRUKEM"
@@ -1547,8 +1601,325 @@ document.querySelectorAll('[id^="halaman"]').forEach(function(halaman) {
   document.getElementById('halamanDataAnggota').style.display = 'block';
 
   muatDataAnggotaRUKEM();
+  }
+  function bukaUndianDoorprizeRUKEM() {
+const pengguna = JSON.parse(localStorage.getItem('penggunaRUKEM') || '{}');
+
+if (pengguna.hakAkses !== 'Admin Utama') {
+  alert('Maaf, menu Undian Doorprize hanya dapat diakses oleh Admin Utama.');
+  return;
 }
-let daftarAnggotaRUKEM = [];
+  // Sembunyikan seluruh halaman aplikasi
+  document.querySelectorAll('[id^="halaman"]').forEach(function(halaman) {
+    halaman.style.display = 'none';
+  });
+
+  // Tampilkan halaman Undian Doorprize
+  document.getElementById('halamanUndianDoorprizeRUKEM').style.display = 'block';
+muatDaftarHadiahDoorprizeRUKEM();
+muatRiwayatUndianDoorprizeRUKEM();
+}
+  async function muatDaftarHadiahDoorprizeRUKEM() {
+
+  const wadah = document.getElementById('daftarHadiahDoorprizeRUKEM');
+  const pilihan = document.getElementById('pilihHadiahDoorprizeRUKEM');
+
+  wadah.innerHTML = 'Memuat daftar hadiah...';
+  pilihan.innerHTML = '<option value="">Pilih hadiah</option>';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getDaftarHadiahDoorprizeRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat daftar hadiah.');
+    }
+
+    if (!hasil.hadiah || hasil.hadiah.length === 0) {
+      wadah.innerHTML = '<p>Belum ada hadiah yang tersedia.</p>';
+      return;
+    }
+
+    wadah.innerHTML = hasil.hadiah.map((h, index) => `
+      <div style="background:white;padding:15px;margin-bottom:10px;border-radius:8px;border-left:4px solid #d6a21e;">
+        <b>${index + 1}. ${h.namaHadiah}</b>
+        <p style="color:#64748b;margin-top:5px;">
+          Jumlah pemenang: ${h.jumlahPemenang} orang
+        </p>
+      </div>
+    `).join('');
+
+    pilihan.innerHTML =
+      '<option value="">Pilih hadiah</option>' +
+      hasil.hadiah.map(h => `
+        <option value="${h.id}">
+          ${h.namaHadiah} (${h.jumlahPemenang} pemenang)
+        </option>
+      `).join('');
+
+  } catch (error) {
+    wadah.innerHTML =
+      '<p style="color:#dc2626;">' + error.message + '</p>';
+  }
+}
+  async function mulaiUndianDoorprizeRUKEM() {
+
+  const idHadiah = document.getElementById('pilihHadiahDoorprizeRUKEM').value;
+  const hasilWadah = document.getElementById('hasilUndianDoorprizeRUKEM');
+
+  if (!idHadiah) {
+    alert('Silakan pilih hadiah terlebih dahulu.');
+    return;
+  }
+
+  hasilWadah.innerHTML = '🎲 Sedang melakukan pengundian...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'prosesUndianDoorprizeRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          idHadiah: idHadiah
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Pengundian gagal.');
+    }
+
+    const pemenang = hasil.pemenang;
+
+    hasilWadah.innerHTML = `
+      <div style="background:#fff7ed;border:2px solid #d6a21e;padding:25px;border-radius:15px;text-align:center;">
+        <h2 style="color:#104681;">🎉 PEMENANG DOORPRIZE 🎉</h2>
+
+        <h1 style="font-size:30px;color:#d97706;margin:20px 0;">
+          ${pemenang.nama}
+        </h1>
+
+        <p>Hadiah: <b>${hasil.namaHadiah || ''}</b></p>
+
+        <p style="color:#64748b;margin-top:12px;">
+          Silakan MC memastikan kehadiran pemenang.
+        </p>
+
+        <p style="margin-top:10px;color:#d97706;">
+          Status: MENUNGGU KONFIRMASI
+        </p>
+
+        <input type="hidden" id="idUndianAktifDoorprizeRUKEM" value="${hasil.idUndian || ''}">
+
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+
+          <button type="button"
+            onclick="sahkanPemenangDoorprizeRUKEM()"
+            style="background:#16834a;color:white;padding:12px 18px;border:0;border-radius:8px;">
+            ✓ Sahkan Pemenang
+          </button>
+
+          <button type="button"
+            onclick="batalkanPemenangDoorprizeRUKEM()"
+            style="background:#dc2626;color:white;padding:12px 18px;border:0;border-radius:8px;">
+            ✕ Batalkan – Undi Ulang
+          </button>
+
+        </div>
+      </div>
+    `;
+
+  } catch (error) {
+    hasilWadah.innerHTML =
+      '<p style="color:#dc2626;">' + error.message + '</p>';
+  }
+}
+  async function sahkanPemenangDoorprizeRUKEM() {
+
+  const idUndian = document.getElementById('idUndianAktifDoorprizeRUKEM').value;
+
+  if (!idUndian) {
+    alert('ID undian tidak ditemukan.');
+    return;
+  }
+
+  if (!confirm('Apakah pemenang ini benar-benar hadir dan akan disahkan?')) {
+    return;
+  }
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'sahkanPemenangDoorprizeRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          idUndian: idUndian
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal mengesahkan pemenang.');
+    }
+
+    alert('Pemenang berhasil disahkan!');
+
+    document.getElementById('hasilUndianDoorprizeRUKEM').innerHTML = `
+      <div style="background:#dcfce7;padding:25px;border-radius:12px;text-align:center;">
+        <h2 style="color:#16834a;">🏆 PEMENANG RESMI</h2>
+        <p>Pemenang telah disahkan oleh Admin Utama.</p>
+      </div>
+    `;
+
+    muatRiwayatUndianDoorprizeRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+  async function batalkanPemenangDoorprizeRUKEM() {
+
+  const idUndian = document.getElementById('idUndianAktifDoorprizeRUKEM').value;
+
+  if (!idUndian) {
+    alert('ID undian tidak ditemukan.');
+    return;
+  }
+
+  if (!confirm('Apakah pemenang tidak hadir? Undian ini akan dibatalkan dan sistem memilih peserta lain.')) {
+    return;
+  }
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'batalkanPemenangDoorprizeRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          idUndian: idUndian
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal membatalkan pemenang.');
+    }
+
+    alert('Pemenang berhasil dibatalkan. Silakan lakukan undian ulang.');
+
+    document.getElementById('hasilUndianDoorprizeRUKEM').innerHTML = `
+      <div style="background:#fee2e2;padding:25px;border-radius:12px;text-align:center;">
+        <h2 style="color:#dc2626;">UNDian DIBATALKAN</h2>
+        <p>Peserta tidak hadir dan tidak akan dipilih kembali.</p>
+        <p>Silakan klik MULAI UNDIAN untuk memilih peserta berikutnya.</p>
+      </div>
+    `;
+
+    muatRiwayatUndianDoorprizeRUKEM();
+
+  } catch (error) {
+    alert(error.message);
+  }
+}
+  async function muatRiwayatUndianDoorprizeRUKEM() {
+
+  const wadah = document.getElementById('riwayatUndianDoorprizeRUKEM');
+
+  wadah.innerHTML = 'Memuat riwayat undian...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'getHasilUndianDoorprizeRUKEM',
+        token: localStorage.getItem('tokenRUKEM')
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal memuat riwayat undian.');
+    }
+
+    if (!hasil.hasil || hasil.hasil.length === 0) {
+      wadah.innerHTML = '<p>Belum ada riwayat undian.</p>';
+      return;
+    }
+
+    wadah.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;background:white;">
+          <thead>
+            <tr style="background:#104681;color:white;">
+              <th style="padding:12px;">No.</th>
+              <th style="padding:12px;">Nama Pemenang</th>
+              <th style="padding:12px;">Hadiah</th>
+              <th style="padding:12px;">Tanggal</th>
+              <th style="padding:12px;">Status</th>
+              <th style="padding:12px;">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${hasil.hasil.map((item, index) => `
+              <tr style="border-bottom:1px solid #e2e8f0;">
+                <td style="padding:10px;">${index + 1}</td>
+                <td style="padding:10px;"><b>${item.namaPemenang}</b></td>
+                <td style="padding:10px;">${item.namaHadiah}</td>
+                ${new Date(item.tanggalUndian).toLocaleString('id-ID', {
+                timeZone: 'Asia/Jakarta'
+                })}
+                <td style="padding:10px;">${item.status}</td>
+                <td style="padding:10px;">${item.keterangan || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+  } catch (error) {
+    wadah.innerHTML =
+      '<p style="color:#dc2626;">' + error.message + '</p>';
+  }
+}
+  let daftarAnggotaRUKEM = [];
 function bukaManajemenPenggunaRUKEM() {
   document.getElementById('halamanDashboard').style.display = 'none';
   document.getElementById('halamanManajemenPenggunaRUKEM').style.display = 'block';
