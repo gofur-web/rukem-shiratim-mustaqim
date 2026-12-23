@@ -486,6 +486,44 @@ document.getElementById('namaPenggunaDashboard').textContent =
 
   <h3 style="color:#104681;">🎁 Daftar Hadiah</h3>
 
+<div style="background:white;padding:18px;border-radius:10px;margin:15px 0;border:1px solid #cbd5e1;">
+
+  <h4 style="color:#104681;margin-bottom:15px;">
+    ➕ Tambah Hadiah Doorprize
+  </h4>
+
+  <label>Nama Hadiah</label>
+  <input type="text"
+    id="namaHadiahDoorprizeRUKEM"
+    placeholder="Contoh: Sepeda Gunung"
+    style="width:100%;padding:12px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:7px;">
+
+  <label>Jumlah Pemenang</label>
+  <input type="number"
+    id="jumlahPemenangDoorprizeRUKEM"
+    min="1"
+    value="1"
+    style="width:100%;padding:12px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:7px;">
+
+  <label>Urutan Pengundian</label>
+  <input type="number"
+    id="urutanHadiahDoorprizeRUKEM"
+    min="1"
+    value="1"
+    style="width:100%;padding:12px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:7px;">
+
+  <button type="button"
+    onclick="simpanHadiahDoorprizeRUKEM()"
+    style="background:#104681;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;">
+    💾 SIMPAN HADIAH
+  </button>
+
+  <div id="statusSimpanHadiahDoorprizeRUKEM"
+    style="margin-top:12px;">
+  </div>
+
+</div>
+
   <div id="daftarHadiahDoorprizeRUKEM">
     Memuat daftar hadiah...
   </div>
@@ -1671,6 +1709,83 @@ muatRiwayatUndianDoorprizeRUKEM();
   } catch (error) {
     wadah.innerHTML =
       '<p style="color:#dc2626;">' + error.message + '</p>';
+  }
+}
+  async function simpanHadiahDoorprizeRUKEM() {
+
+  const namaHadiah = document
+    .getElementById('namaHadiahDoorprizeRUKEM')
+    .value.trim();
+
+  const jumlahPemenang = Number(
+    document.getElementById('jumlahPemenangDoorprizeRUKEM').value
+  );
+
+  const urutan = Number(
+    document.getElementById('urutanHadiahDoorprizeRUKEM').value
+  );
+
+  const status = document.getElementById(
+    'statusSimpanHadiahDoorprizeRUKEM'
+  );
+
+  if (!namaHadiah) {
+    alert('Nama hadiah wajib diisi.');
+    return;
+  }
+
+  if (!Number.isInteger(jumlahPemenang) || jumlahPemenang < 1) {
+    alert('Jumlah pemenang minimal 1 orang.');
+    return;
+  }
+
+  if (!Number.isInteger(urutan) || urutan < 1) {
+    alert('Urutan pengundian minimal 1.');
+    return;
+  }
+
+  status.innerHTML = 'Menyimpan hadiah...';
+
+  try {
+
+    const response = await fetch(URL_BACKEND_RUKEM, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify({
+        action: 'simpanHadiahDoorprizeRUKEM',
+        token: localStorage.getItem('tokenRUKEM'),
+        data: {
+          namaHadiah: namaHadiah,
+          jumlahPemenang: jumlahPemenang,
+          urutan: urutan
+        }
+      })
+    });
+
+    const hasil = await response.json();
+
+    if (!hasil.success) {
+      throw new Error(hasil.error || 'Gagal menyimpan hadiah.');
+    }
+
+    status.innerHTML =
+      '<p style="color:green;font-weight:bold;">' +
+      '✓ ' + hasil.message +
+      '</p>';
+
+    document.getElementById('namaHadiahDoorprizeRUKEM').value = '';
+    document.getElementById('jumlahPemenangDoorprizeRUKEM').value = 1;
+    document.getElementById('urutanHadiahDoorprizeRUKEM').value = 1;
+
+    await muatDaftarHadiahDoorprizeRUKEM();
+
+  } catch (error) {
+
+    status.innerHTML =
+      '<p style="color:red;">' + error.message + '</p>';
+
   }
 }
   async function mulaiUndianDoorprizeRUKEM() {
